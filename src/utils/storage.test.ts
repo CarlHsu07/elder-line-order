@@ -1,0 +1,146 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_DATABASE } from '../data/defaultVendors';
+import {
+  exportDatabaseToJson,
+  loadCarts,
+  loadDatabase,
+  parseAndValidateDatabaseJson,
+  saveCarts,
+  saveDatabase,
+} from './storage';
+
+describe('storage & JSON 匯入驗證', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('無儲存資料時回傳預設資料庫，並可正確儲存與讀取', () => {
+    const initial = loadDatabase();
+    expect(initial.vendors.length).toBeGreaterThanOrEqual(3);
+    expect(initial.vendors[0].name).toBe('山珍香菇行');
+
+    const modified = {
+      ...initial,
+      vendors: [
+        {
+          ...initial.vendors[0],
+          name: '自訂香菇行',
+        },
+      ],
+    };
+
+    expect(saveDatabase(modified)).toBe(true);
+    const reloaded = loadDatabase();
+    expect(reloaded.vendors).toHaveLength(1);
+    expect(reloaded.vendors[0].name).toBe('自訂香菇行');
+  });
+
+  it('合法 JSON 匯出後再匯入應完整保留所有廠商與跳動單位 step', () => {
+    const exported = exportDatabaseToJson(DEFAULT_DATABASE);
+    const result = parseAndValidateDatabaseJson(exported);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.version).toBe(1);
+      const mushroomVendor = result.data.vendors.find((v) => v.id === 'vendor-mushroom');
+      const seaSpaghetti = mushroomVendor?.items.find((i) => i.name === '海茸');
+      expect(seaSpaghetti?.defaultUnit).toBe('斤');
+      expect(seaSpaghetti?.step).toBe(0.5);
+    }
+  });
+
+  it('舊版未填寫 step 欄位的 JSON 應自動補上預設值 1', () => {
+    const legacyJson = JSON.stringify({
+      version: 1,
+      vendors: [
+        {
+          id: 'v1',
+          name: '傳統菜攤',
+          themeColor: 'emerald',
+          items: [{ id: 'i1', name: '高麗菜', defaultUnit: '顆' }],
+        },
+      ],
+    });
+
+    const result = parseAndValidateDatabaseJson(legacyJson);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.vendors[0].items[0].step).toBe(1);
+      expect(result.data.vendors[0].headerTemplate).toBe('');
+    }
+  });
+
+  it('損毀的 JSON 或空字串應安全攔截並回傳清楚中文錯誤訊息', () => {
+    const emptyResult = parseAndValidateDatabaseJson('   ');
+    expect(emptyResult.ok).toBe(false);
+    if (!emptyResult.ok) {
+      expect(emptyResult.error).toContain('空的');
+    }
+
+    const corruptResult = parseAndValidateDatabaseJson('{ invalid json !!!');
+    expect(corruptResult.ok).toBe(false);
+    if (!corruptResult.ok) {
+      expect(corruptResult.error).toContain('JSON 格式錯誤');
+    }
+  });
+
+  it('缺少必要欄位或無效的 step / themeColor 應安全攔截並提示原因', () => {
+    const missingVendors = parseAndValidateDatabaseJson(JSON.stringify({ version: 1, vendors: [] }));
+    expect(missingVendors.ok).toBe(false);
+    if (!missingVendors.ok) {
+      expect(missingVendors.error).toContain('至少需要包含一家廠商');
+    }
+
+    const badTheme = parseAndValidateDatabaseJson(
+      JSON.stringify({
+        version: 1,
+        vendors: [{ id: 'v1', name: '菜攤', themeColor: 'pink', items: [] }],
+      }),
+    );
+    expect(badTheme.ok).toBe(false);
+    if (!badTheme.ok) {
+      expect(badTheme.error).toContain('主題色無效');
+    }
+
+    const badStep = parseAndValidateDatabaseJson(
+      JSON.stringify({
+        version: 1,
+        vendors: [
+          {
+            id: 'v1',
+            name: '菜攤',
+            themeColor: 'emerald',
+            items: [{ id: 'i1', name: '海茸', defaultUnit: '斤', step: -0.5 }],
+          },
+        ],
+      }),
+    );
+    expect(badStep.ok).toBe(false);
+    if (!badStep.ok) {
+      expect(badStep.error).toContain('跳動單位必須是大於 0');
+    }
+  });
+
+  it('能正確保存與讀取多廠商獨立購物車', () => {
+    saveCarts({
+      'vendor-mushroom': [
+        { menuItemId: 'i1', name: '海茸', unit: '斤', step: 0.5, quantity: 0.5, selectedTags: [] },
+      ],
+      'vendor-meat': [
+        {
+          menuItemId: 'i2',
+          name: '豬絞肉',
+          unit: '斤',
+          step: 0.5,
+          quantity: 1,
+          selectedTags: ['絞細一點'],
+        },
+      ],
+    });
+
+    const loaded = loadCarts();
+    expect(loaded['vendor-mushroom']).toHaveLength(1);
+    expect(loaded['vendor-mushroom'][0].quantity).toBe(0.5);
+    expect(loaded['vendor-meat'][0].selectedTags).toEqual(['絞細一點']);
+  });
+});
