@@ -1,12 +1,21 @@
 @import "tailwindcss";
 
 @layer base {
-  html {
+  html,
+  html[data-ui-scale='md'] {
     font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
-    font-size: 18px;
+    font-size: 16px;
     color: #0f172a;
     background-color: #f1f5f9;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-ui-scale='sm'] {
+    font-size: 14px;
+  }
+
+  html[data-ui-scale='lg'] {
+    font-size: 18px;
   }
 
   body {
@@ -18,6 +27,10 @@
     cursor: pointer;
     touch-action: manipulation;
   }
+}
+
+.safe-area-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 /* 隱藏廠商橫向捲動列的捲軸但保持可滑動 */

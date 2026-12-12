@@ -28,6 +28,8 @@ export interface OrderItem {
   selectedTags: string[];// 已點選的快捷備註
 }
 
+export type UiScale = 'sm' | 'md' | 'lg';
+
 // 儲存於 localStorage 與匯出 JSON 的根結構
 export interface AppDatabase {
   version: number;       // 用於未來資料結構升級相容，初始為 1

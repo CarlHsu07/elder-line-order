@@ -37,9 +37,10 @@ async function copyTextSafely(text: string): Promise<boolean> {
 }
 
 export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarProps) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const message = formatOrderMessage(vendor, cartItems);
   const hasItems = cartItems.length > 0;
+  const compactSummary = message.replace(/\n+/g, '、');
 
   const handleCopyOnly = async () => {
     if (!hasItems) return;
@@ -47,7 +48,7 @@ export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarPr
     if (copied) {
       onNotify('✅ 已複製！請打開 LINE 貼上', 'success');
     } else {
-      onNotify('複製失敗，請長按預覽文字手動複製', 'error');
+      onNotify('複製失敗，請展開預覽長按手動複製', 'error');
     }
   };
 
@@ -60,24 +61,26 @@ export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarPr
   };
 
   return (
-    <footer className="sticky bottom-0 z-30 border-t-2 border-slate-300 bg-white px-4 pt-3 pb-4 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
-      {/* 預覽區展開/收合控制列 */}
+    <footer className="safe-area-bottom sticky bottom-0 z-30 border-t-2 border-slate-300 bg-white px-3.5 pt-2.5 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
+      {/* 預覽區展開/收合控制列（預設收合顯示精簡摘要，大幅釋放選菜視野） */}
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex min-h-[52px] w-full items-center justify-between rounded-2xl bg-slate-100 px-4 py-2 text-left text-lg font-extrabold text-slate-900 hover:bg-slate-200"
+        className="flex min-h-[46px] w-full items-center justify-between gap-2 rounded-2xl bg-slate-100 px-3.5 py-2 text-left text-base font-extrabold text-slate-900 hover:bg-slate-200"
       >
-        <span>
+        <span className="min-w-0 flex-1 truncate">
           {hasItems
-            ? `LINE 訊息預覽（${cartItems.length} 項）`
-            : '請先點選上方品項加入清單'}
+            ? expanded
+              ? `LINE 訊息預覽（${cartItems.length} 項）`
+              : `預覽：${compactSummary}`
+            : `請點選上方「${vendor.name}」品項`}
         </span>
-        <span className="flex items-center gap-1 text-slate-800">
+        <span className="flex shrink-0 items-center gap-1 text-slate-800 whitespace-nowrap">
           <span>{expanded ? '收合' : '展開'}</span>
           {expanded ? (
-            <ChevronDown className="h-6 w-6" aria-hidden="true" />
+            <ChevronDown className="h-5 w-5" aria-hidden="true" />
           ) : (
-            <ChevronUp className="h-6 w-6" aria-hidden="true" />
+            <ChevronUp className="h-5 w-5" aria-hidden="true" />
           )}
         </span>
       </button>
@@ -86,14 +89,14 @@ export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarPr
       {expanded && (
         <div
           aria-live="polite"
-          className="mt-2.5 max-h-44 overflow-y-auto rounded-2xl border-2 border-slate-300 bg-slate-50 p-3.5"
+          className="mt-2 max-h-36 overflow-y-auto rounded-2xl border-2 border-slate-300 bg-slate-50 p-3"
         >
           {hasItems ? (
-            <pre className="whitespace-pre-wrap break-words font-sans text-xl leading-relaxed font-bold text-slate-950">
+            <pre className="whitespace-pre-wrap break-words font-sans text-lg leading-relaxed font-bold text-slate-950">
               {message}
             </pre>
           ) : (
-            <p className="text-lg font-semibold text-slate-700">
+            <p className="text-base font-semibold text-slate-700">
               點選品項後，這裡會直接顯示要傳給「{vendor.name}」的訂貨文字（例如：木耳1斤、海茸半斤）。
             </p>
           )}
@@ -101,12 +104,12 @@ export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarPr
       )}
 
       {/* 雙大按鈕 */}
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
         <button
           type="button"
           disabled={!hasItems}
           onClick={handleSendToLine}
-          className={`flex min-h-[56px] items-center justify-center gap-2 rounded-2xl px-3 text-xl font-extrabold text-white transition ${
+          className={`flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl px-3 text-lg font-extrabold text-white transition whitespace-nowrap ${
             hasItems
               ? 'bg-[#06C755] hover:bg-[#05b34c] active:bg-[#049c42] shadow-md'
               : 'cursor-not-allowed bg-slate-300 text-slate-600'
@@ -120,7 +123,7 @@ export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarPr
           type="button"
           disabled={!hasItems}
           onClick={handleCopyOnly}
-          className={`flex min-h-[56px] items-center justify-center gap-2 rounded-2xl px-3 text-xl font-extrabold text-white transition ${
+          className={`flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl px-3 text-lg font-extrabold text-white transition whitespace-nowrap ${
             hasItems
               ? 'bg-blue-800 hover:bg-blue-900 active:bg-blue-950 shadow-md'
               : 'cursor-not-allowed bg-slate-300 text-slate-600'

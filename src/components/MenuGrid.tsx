@@ -15,11 +15,11 @@ export function MenuGrid({ vendor, cartItems, onAddItem }: MenuGridProps) {
 
   if (vendor.items.length === 0) {
     return (
-      <section className="px-4 py-6">
-        <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-6 text-center">
-          <p className="text-xl font-bold text-slate-800">這家廠商目前還沒有設定品項</p>
-          <p className="mt-2 text-lg font-medium text-slate-700">
-            請點右上角「⚙️ 維護菜單」新增訂貨品項
+      <section className="px-3.5 py-5">
+        <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-5 text-center">
+          <p className="text-lg font-bold text-slate-800">這家廠商目前還沒有設定品項</p>
+          <p className="mt-1.5 text-base font-medium text-slate-700">
+            請捲動至頁面最底部進入「家屬維護菜單」新增訂貨品項
           </p>
         </div>
       </section>
@@ -27,15 +27,15 @@ export function MenuGrid({ vendor, cartItems, onAddItem }: MenuGridProps) {
   }
 
   return (
-    <section aria-label={`${vendor.name}品項選單`} className="px-4 pt-4 pb-2">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-xl font-extrabold text-slate-900">點選品項加入清單</h2>
-        <span className="text-lg font-semibold text-slate-700">
+    <section aria-label={`${vendor.name}品項選單`} className="px-3.5 pt-3.5 pb-2">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h2 className="text-lg font-extrabold text-slate-900">點選品項加入清單</h2>
+        <span className="shrink-0 text-base font-semibold text-slate-700">
           共 {vendor.items.length} 項
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5">
         {vendor.items.map((item) => {
           const inCart = cartMap.get(item.id);
           const step = item.step > 0 ? item.step : 1;
@@ -46,33 +46,36 @@ export function MenuGrid({ vendor, cartItems, onAddItem }: MenuGridProps) {
               key={item.id}
               type="button"
               onClick={() => onAddItem(item)}
-              className={`relative flex min-h-[104px] flex-col justify-between rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] ${
+              className={`relative flex min-h-[96px] flex-col justify-between rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${
                 inCart
                   ? `${theme.cardSelectedBorder} ${theme.cardSelectedBg} shadow-md`
                   : 'border-slate-300 bg-white hover:border-slate-400 hover:bg-slate-50 shadow-xs'
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-[22px] leading-snug font-extrabold text-slate-950 break-words">
+              {/* 上方列：菜名獨佔寬度，避免被數量徽章擠成直排斷字 */}
+              <div className="flex items-start justify-between gap-1.5">
+                <span className="min-w-0 flex-1 break-words text-xl leading-snug font-extrabold text-slate-950">
                   {item.name}
                 </span>
-                {inCart ? (
-                  <span
-                    className={`shrink-0 rounded-xl px-2.5 py-1 text-lg font-extrabold ${theme.badgeBg}`}
-                  >
-                    {formatQuantityWithUnit(inCart.quantity, inCart.unit)}
-                  </span>
-                ) : (
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
-                    <Plus className="h-5 w-5" aria-hidden="true" />
+                {!inCart && (
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
+                    <Plus className="h-4 w-4" aria-hidden="true" />
                   </span>
                 )}
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-lg font-bold text-slate-800">
+              {/* 下方列：左側跳動單位、右側已選數量徽章 */}
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
+                <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-sm font-bold text-slate-800 whitespace-nowrap">
                   每次 +{stepDisplay}
                 </span>
+                {inCart && (
+                  <span
+                    className={`shrink-0 rounded-lg px-2.5 py-0.5 text-base font-extrabold whitespace-nowrap ${theme.badgeBg}`}
+                  >
+                    {formatQuantityWithUnit(inCart.quantity, inCart.unit)}
+                  </span>
+                )}
               </div>
             </button>
           );

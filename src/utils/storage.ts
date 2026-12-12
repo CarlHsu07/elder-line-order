@@ -1,9 +1,11 @@
 import { DEFAULT_DATABASE } from '../data/defaultVendors';
-import type { AppDatabase, MenuItem, OrderItem, ThemeColor, Vendor } from '../types/order';
+import type { AppDatabase, MenuItem, OrderItem, ThemeColor, UiScale, Vendor } from '../types/order';
 
 export const DATABASE_STORAGE_KEY = 'elder_line_order_db_v1';
 export const CARTS_STORAGE_KEY = 'elder_line_order_carts_v1';
 export const ACTIVE_VENDOR_STORAGE_KEY = 'elder_line_order_active_vendor_v1';
+export const UI_SCALE_STORAGE_KEY = 'elder_line_order_ui_scale_v1';
+export const ADMIN_PIN_STORAGE_KEY = 'elder_line_order_admin_pin_v1';
 
 const VALID_THEME_COLORS: ReadonlySet<ThemeColor> = new Set([
   'emerald',
@@ -319,6 +321,69 @@ export function saveActiveVendorId(
     storage.setItem(ACTIVE_VENDOR_STORAGE_KEY, vendorId);
   } catch {
     // 忽略儲存空間配額限制
+  }
+}
+
+export function loadUiScale(
+  storage: Storage | undefined = getSafeStorage(),
+): UiScale {
+  if (!storage) return 'md';
+  try {
+    const val = storage.getItem(UI_SCALE_STORAGE_KEY);
+    if (val === 'sm' || val === 'md' || val === 'lg') {
+      return val;
+    }
+    return 'md';
+  } catch {
+    return 'md';
+  }
+}
+
+export function saveUiScale(
+  scale: UiScale,
+  storage: Storage | undefined = getSafeStorage(),
+): void {
+  if (!storage) return;
+  try {
+    storage.setItem(UI_SCALE_STORAGE_KEY, scale);
+  } catch {
+    // 忽略儲存空間配額限制
+  }
+}
+
+export function isValidAdminPin(pin: string): boolean {
+  return /^\d{4}$/.test(pin);
+}
+
+export function loadAdminPin(
+  storage: Storage | undefined = getSafeStorage(),
+): string | null {
+  if (!storage) return null;
+  try {
+    const val = storage.getItem(ADMIN_PIN_STORAGE_KEY);
+    return val && isValidAdminPin(val) ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAdminPin(
+  pin: string | null,
+  storage: Storage | undefined = getSafeStorage(),
+): boolean {
+  if (!storage) return false;
+  try {
+    if (pin === null) {
+      storage.removeItem(ADMIN_PIN_STORAGE_KEY);
+      return true;
+    }
+    if (!isValidAdminPin(pin)) {
+      return false;
+    }
+    storage.setItem(ADMIN_PIN_STORAGE_KEY, pin);
+    return true;
+  } catch {
+    return false;
   }
 }
 

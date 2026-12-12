@@ -1,21 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_DATABASE } from '../data/defaultVendors';
-import type { AppDatabase, MenuItem, OrderItem, Vendor } from '../types/order';
+import type { AppDatabase, MenuItem, OrderItem, UiScale, Vendor } from '../types/order';
 import { roundQuantity } from '../utils/messageFormatter';
 import {
   cloneDefaultDatabase,
   loadActiveVendorId,
+  loadAdminPin,
   loadCarts,
   loadDatabase,
+  loadUiScale,
   saveActiveVendorId,
+  saveAdminPin,
   saveCarts,
   saveDatabase,
+  saveUiScale,
 } from '../utils/storage';
 
 export interface ToastState {
   id: number;
   text: string;
   type: 'success' | 'error';
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+interface ToastOptions {
+  actionLabel?: string;
+  onAction?: () => void;
+  durationMs?: number;
 }
 
 function reconcileCartsWithDatabase(
@@ -64,6 +76,8 @@ export function useOrderApp() {
     const saved = loadActiveVendorId(fallback);
     return db.vendors.some((v) => v.id === saved) ? saved : fallback;
   });
+  const [uiScale, setUiScale] = useState<UiScale>(() => loadUiScale());
+  const [adminPin, setAdminPinState] = useState<string | null>(() => loadAdminPin());
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -80,6 +94,13 @@ export function useOrderApp() {
   }, [activeVendorId]);
 
   useEffect(() => {
+    saveUiScale(uiScale);
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.uiScale = uiScale;
+    }
+  }, [uiScale]);
+
+  useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
@@ -87,16 +108,33 @@ export function useOrderApp() {
     };
   }, []);
 
-  const showToast = useCallback((text: string, type: 'success' | 'error' = 'success') => {
+  const dismissToast = useCallback(() => {
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
     }
-    const id = Date.now();
-    setToast({ id, text, type });
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast((current) => (current?.id === id ? null : current));
-    }, 3200);
+    setToast(null);
   }, []);
+
+  const showToast = useCallback(
+    (text: string, type: 'success' | 'error' = 'success', options?: ToastOptions) => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      const id = Date.now();
+      setToast({
+        id,
+        text,
+        type,
+        actionLabel: options?.actionLabel,
+        onAction: options?.onAction,
+      });
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast((current) => (current?.id === id ? null : current));
+      }, options?.durationMs ?? 3200);
+    },
+    [],
+  );
 
   const activeVendor: Vendor = useMemo(() => {
     return (
@@ -148,19 +186,40 @@ export function useOrderApp() {
     [activeVendor.id],
   );
 
+  /**
+   * 方案 A：按 [-] 最多減至該品項最小跳動單位 (step)，不直接歸零移除；
+   * 若要刪除品項，統一由獨立「刪除」按鈕處理，防止手滑誤刪。
+   */
   const adjustItemQuantity = useCallback(
     (menuItemId: string, delta: number) => {
       const vendorId = activeVendor.id;
       setCarts((prev) => {
         const list = prev[vendorId] ?? [];
-        const nextList = list
-          .map((item) =>
-            item.menuItemId === menuItemId
-              ? { ...item, quantity: roundQuantity(item.quantity + delta) }
-              : item,
-          )
-          .filter((item) => item.quantity > 0);
+        const nextList = list.map((item) => {
+          if (item.menuItemId !== menuItemId) return item;
+          const minQty = item.step > 0 ? item.step : 1;
+          const rawNext = roundQuantity(item.quantity + delta);
+          const clampedNext = rawNext < minQty ? minQty : rawNext;
+          return { ...item, quantity: clampedNext };
+        });
+        return { ...prev, [vendorId]: nextList };
+      });
+    },
+    [activeVendor.id],
+  );
 
+  const removeItemFromCart = useCallback(
+    (menuItemId: string) => {
+      const vendorId = activeVendor.id;
+      const currentList = carts[vendorId] ?? [];
+      const removedIndex = currentList.findIndex((item) => item.menuItemId === menuItemId);
+      if (removedIndex === -1) return;
+
+      const removedItem = currentList[removedIndex];
+
+      setCarts((prev) => {
+        const list = prev[vendorId] ?? [];
+        const nextList = list.filter((item) => item.menuItemId !== menuItemId);
         if (nextList.length === 0) {
           const rest = { ...prev };
           delete rest[vendorId];
@@ -168,8 +227,26 @@ export function useOrderApp() {
         }
         return { ...prev, [vendorId]: nextList };
       });
+
+      showToast(`已刪除「${removedItem.name}」`, 'success', {
+        durationMs: 5000,
+        actionLabel: '復原',
+        onAction: () => {
+          setCarts((prev) => {
+            const list = prev[vendorId] ?? [];
+            if (list.some((item) => item.menuItemId === removedItem.menuItemId)) {
+              return prev;
+            }
+            const nextList = [...list];
+            const insertAt = Math.min(removedIndex, nextList.length);
+            nextList.splice(insertAt, 0, removedItem);
+            return { ...prev, [vendorId]: nextList };
+          });
+          dismissToast();
+        },
+      });
     },
-    [activeVendor.id],
+    [activeVendor.id, carts, dismissToast, showToast],
   );
 
   const toggleItemTag = useCallback(
@@ -204,16 +281,13 @@ export function useOrderApp() {
     showToast(`已清空「${activeVendor.name}」的清單`, 'success');
   }, [activeVendor.id, activeVendor.name, showToast]);
 
-  const updateDatabase = useCallback(
-    (nextDb: AppDatabase) => {
-      setDatabase(nextDb);
-      setCarts((prevCarts) => reconcileCartsWithDatabase(prevCarts, nextDb));
-      setActiveVendorId((prevId) =>
-        nextDb.vendors.some((v) => v.id === prevId) ? prevId : (nextDb.vendors[0]?.id ?? ''),
-      );
-    },
-    [],
-  );
+  const updateDatabase = useCallback((nextDb: AppDatabase) => {
+    setDatabase(nextDb);
+    setCarts((prevCarts) => reconcileCartsWithDatabase(prevCarts, nextDb));
+    setActiveVendorId((prevId) =>
+      nextDb.vendors.some((v) => v.id === prevId) ? prevId : (nextDb.vendors[0]?.id ?? ''),
+    );
+  }, []);
 
   const resetToDefaultDatabase = useCallback(() => {
     const freshDb = cloneDefaultDatabase();
@@ -223,6 +297,14 @@ export function useOrderApp() {
     showToast('已還原為預設廠商與菜單', 'success');
   }, [showToast]);
 
+  const updateAdminPin = useCallback((pin: string | null): boolean => {
+    const ok = saveAdminPin(pin);
+    if (ok) {
+      setAdminPinState(pin);
+    }
+    return ok;
+  }, []);
+
   return {
     database,
     vendors: database.vendors,
@@ -231,10 +313,16 @@ export function useOrderApp() {
     setActiveVendorId,
     carts,
     activeCart,
+    uiScale,
+    setUiScale,
+    adminPin,
+    updateAdminPin,
     toast,
     showToast,
+    dismissToast,
     addMenuItemToCart,
     adjustItemQuantity,
+    removeItemFromCart,
     toggleItemTag,
     clearActiveCart,
     updateDatabase,

@@ -2,11 +2,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_DATABASE } from '../data/defaultVendors';
 import {
   exportDatabaseToJson,
+  loadAdminPin,
   loadCarts,
   loadDatabase,
+  loadUiScale,
   parseAndValidateDatabaseJson,
+  saveAdminPin,
   saveCarts,
   saveDatabase,
+  saveUiScale,
+  UI_SCALE_STORAGE_KEY,
 } from './storage';
 
 describe('storage & JSON 匯入驗證', () => {
@@ -142,5 +147,29 @@ describe('storage & JSON 匯入驗證', () => {
     expect(loaded['vendor-mushroom']).toHaveLength(1);
     expect(loaded['vendor-mushroom'][0].quantity).toBe(0.5);
     expect(loaded['vendor-meat'][0].selectedTags).toEqual(['絞細一點']);
+  });
+
+  it('能正確讀寫介面大小 uiScale，無效值時安全降級為 md', () => {
+    expect(loadUiScale()).toBe('md');
+    saveUiScale('sm');
+    expect(loadUiScale()).toBe('sm');
+    saveUiScale('lg');
+    expect(loadUiScale()).toBe('lg');
+
+    window.localStorage.setItem(UI_SCALE_STORAGE_KEY, 'invalid-size');
+    expect(loadUiScale()).toBe('md');
+  });
+
+  it('家屬 PIN 碼僅接受 4 位數字，並支援清除', () => {
+    expect(loadAdminPin()).toBeNull();
+    expect(saveAdminPin('123')).toBe(false);
+    expect(saveAdminPin('abcd')).toBe(false);
+    expect(loadAdminPin()).toBeNull();
+
+    expect(saveAdminPin('1688')).toBe(true);
+    expect(loadAdminPin()).toBe('1688');
+
+    expect(saveAdminPin(null)).toBe(true);
+    expect(loadAdminPin()).toBeNull();
   });
 });
