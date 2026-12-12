@@ -1,27 +1,32 @@
-import { Check, Minus, Plus, Trash2 } from 'lucide-react';
-import { VENDOR_THEMES } from '../data/defaultVendors';
-import type { OrderItem, Vendor } from '../types/order';
-import { formatQuantityWithUnit, formatStepText } from '../utils/messageFormatter';
+import { Check, History, Minus, Plus, Trash2 } from 'lucide-react';
+import { VENDOR_THEMES } from '../../../shared/data/defaultVendors';
+import type { OrderItem, Vendor } from '../../../shared/types/order';
+import { formatOrderLine, formatQuantityWithUnit, formatStepText } from '../utils/messageFormatter';
 
 interface OrderCartProps {
   vendor: Vendor;
   cartItems: OrderItem[];
+  lastOrderItems: OrderItem[];
   onAdjustQuantity: (menuItemId: string, delta: number) => void;
   onRemoveItem: (menuItemId: string) => void;
   onToggleTag: (menuItemId: string, tag: string) => void;
   onRequestClear: () => void;
+  onRestoreLastOrder: () => void;
 }
 
 export function OrderCart({
   vendor,
   cartItems,
+  lastOrderItems,
   onAdjustQuantity,
   onRemoveItem,
   onToggleTag,
   onRequestClear,
+  onRestoreLastOrder,
 }: OrderCartProps) {
   const theme = VENDOR_THEMES[vendor.themeColor] ?? VENDOR_THEMES.emerald;
   const menuMap = new Map(vendor.items.map((item) => [item.id, item]));
+  const lastOrderPreview = lastOrderItems.map((item) => formatOrderLine(item)).join('、');
 
   return (
     <section aria-label="已選訂貨清單" className="px-3.5 pt-4 pb-4">
@@ -47,6 +52,22 @@ export function OrderCart({
           <p className="mt-1 text-base font-medium text-slate-700">
             點擊上方品項卡片，就會自動加入這裡
           </p>
+
+          {lastOrderItems.length > 0 && (
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              <button
+                type="button"
+                onClick={onRestoreLastOrder}
+                className={`flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-lg font-extrabold shadow-xs transition ${theme.buttonBg} ${theme.buttonHover}`}
+              >
+                <History className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>帶入上次訂購清單（{lastOrderItems.length} 項）</span>
+              </button>
+              <p className="mt-1.5 truncate text-sm font-semibold text-slate-700">
+                上次內容：{lastOrderPreview}
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
@@ -87,7 +108,7 @@ export function OrderCart({
                   </button>
                 </div>
 
-                {/* 第 2 列：等寬 CSS Grid 數量控制列（方案 A：最小值停用 [-]；絕不折行跑版） */}
+                {/* 第 2 列：等寬 CSS Grid 數量控制列（方案 A：最小值停用 [-]） */}
                 <div className={`mt-3 grid gap-2 ${showPlusOne ? 'grid-cols-3' : 'grid-cols-2'}`}>
                   <button
                     type="button"

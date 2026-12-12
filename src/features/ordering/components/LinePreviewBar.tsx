@@ -1,19 +1,25 @@
 import { ChevronDown, ChevronUp, Copy, Send } from 'lucide-react';
 import { useState } from 'react';
-import type { OrderItem, Vendor } from '../types/order';
+import type { OrderItem, Vendor } from '../../../shared/types/order';
 import { formatOrderMessage } from '../utils/messageFormatter';
 
 interface LinePreviewBarProps {
   vendor: Vendor;
   cartItems: OrderItem[];
+  onOrderDispatched: () => void;
   onNotify: (text: string, type?: 'success' | 'error') => void;
 }
 
 async function copyTextSafely(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
+      const copied = await Promise.race<boolean>([
+        navigator.clipboard.writeText(text).then(() => true),
+        new Promise<boolean>((resolve) => {
+          window.setTimeout(() => resolve(false), 400);
+        }),
+      ]);
+      if (copied) return true;
     }
   } catch {
     // 使用下方 textarea 降級方式複製
@@ -36,7 +42,12 @@ async function copyTextSafely(text: string): Promise<boolean> {
   }
 }
 
-export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarProps) {
+export function LinePreviewBar({
+  vendor,
+  cartItems,
+  onOrderDispatched,
+  onNotify,
+}: LinePreviewBarProps) {
   const [expanded, setExpanded] = useState(false);
   const message = formatOrderMessage(vendor, cartItems);
   const hasItems = cartItems.length > 0;
@@ -44,6 +55,7 @@ export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarPr
 
   const handleCopyOnly = async () => {
     if (!hasItems) return;
+    onOrderDispatched();
     const copied = await copyTextSafely(message);
     if (copied) {
       onNotify('✅ 已複製！請打開 LINE 貼上', 'success');
@@ -54,6 +66,7 @@ export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarPr
 
   const handleSendToLine = async () => {
     if (!hasItems) return;
+    onOrderDispatched();
     await copyTextSafely(message);
     onNotify('✅ 已複製並準備開啟 LINE', 'success');
     const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
@@ -62,7 +75,7 @@ export function LinePreviewBar({ vendor, cartItems, onNotify }: LinePreviewBarPr
 
   return (
     <footer className="safe-area-bottom sticky bottom-0 z-30 border-t-2 border-slate-300 bg-white px-3.5 pt-2.5 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
-      {/* 預覽區展開/收合控制列（預設收合顯示精簡摘要，大幅釋放選菜視野） */}
+      {/* 預覽區展開/收合控制列 */}
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}

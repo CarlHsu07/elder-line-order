@@ -1,5 +1,5 @@
-import { VENDOR_THEMES } from '../data/defaultVendors';
-import type { OrderItem, Vendor } from '../types/order';
+import { VENDOR_THEMES } from '../../../shared/data/defaultVendors';
+import type { OrderItem, Vendor } from '../../../shared/types/order';
 
 interface VendorTabsProps {
   vendors: Vendor[];

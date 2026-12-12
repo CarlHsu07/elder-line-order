@@ -1,15 +1,22 @@
 import { Lock } from 'lucide-react';
-import { useState } from 'react';
-import { AdminGuardModal } from './components/AdminGuardModal';
-import { AdminModal } from './components/AdminModal';
-import { ConfirmModal } from './components/ConfirmModal';
-import { LinePreviewBar } from './components/LinePreviewBar';
-import { MenuGrid } from './components/MenuGrid';
-import { OrderCart } from './components/OrderCart';
-import { VendorTabs } from './components/VendorTabs';
-import { VENDOR_THEMES } from './data/defaultVendors';
-import { useOrderApp } from './hooks/useOrderApp';
-import type { UiScale } from './types/order';
+import { Suspense, lazy, useCallback, useState } from 'react';
+import { LinePreviewBar } from './features/ordering/components/LinePreviewBar';
+import { MenuGrid } from './features/ordering/components/MenuGrid';
+import { OrderCart } from './features/ordering/components/OrderCart';
+import { VendorTabs } from './features/ordering/components/VendorTabs';
+import { useOrderCarts } from './features/ordering/hooks/useOrderCarts';
+import { ConfirmModal } from './shared/components/ConfirmModal';
+import { ToastBanner } from './shared/components/ToastBanner';
+import { VENDOR_THEMES } from './shared/data/defaultVendors';
+import { useAppPreferences } from './shared/hooks/useAppPreferences';
+import { useToast } from './shared/hooks/useToast';
+import { useVendorDatabase } from './shared/hooks/useVendorDatabase';
+import type { AppDatabase, UiScale } from './shared/types/order';
+
+const AdminGuardModal = lazy(
+  () => import('./features/admin/components/AdminGuardModal'),
+);
+const AdminModal = lazy(() => import('./features/admin/components/AdminModal'));
 
 const SCALE_OPTIONS: { value: UiScale; label: string }[] = [
   { value: 'sm', label: '精巧' },
@@ -17,61 +24,77 @@ const SCALE_OPTIONS: { value: UiScale; label: string }[] = [
   { value: 'lg', label: '大字' },
 ];
 
+function ModalLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+    >
+      <div className="rounded-2xl border-2 border-slate-200 bg-white px-6 py-4 text-xl font-extrabold text-slate-900 shadow-xl">
+        載入中，請稍候...
+      </div>
+    </div>
+  );
+}
+
 export function App() {
+  const { toast, showToast, dismissToast } = useToast();
+  const { uiScale, setUiScale, adminPin, updateAdminPin } = useAppPreferences();
   const {
     database,
     vendors,
     activeVendor,
     activeVendorId,
     setActiveVendorId,
+    updateDatabase,
+    resetToDefaultDatabase,
+  } = useVendorDatabase();
+
+  const {
     carts,
     activeCart,
-    uiScale,
-    setUiScale,
-    adminPin,
-    updateAdminPin,
-    toast,
-    showToast,
+    activeLastOrder,
     addMenuItemToCart,
     adjustItemQuantity,
     removeItemFromCart,
     toggleItemTag,
     clearActiveCart,
-    updateDatabase,
-    resetToDefaultDatabase,
-  } = useOrderApp();
+    recordLastOrder,
+    restoreLastOrder,
+    reconcileWithDatabase,
+    resetAllCarts,
+  } = useOrderCarts({
+    activeVendor,
+    showToast,
+    dismissToast,
+  });
 
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
   const [guardOpen, setGuardOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
+  const handleUpdateDatabase = useCallback(
+    (nextDb: AppDatabase) => {
+      updateDatabase(nextDb);
+      reconcileWithDatabase(nextDb);
+    },
+    [reconcileWithDatabase, updateDatabase],
+  );
+
+  const handleResetDefaults = useCallback(() => {
+    resetToDefaultDatabase();
+    resetAllCarts();
+    showToast('已還原為預設廠商與菜單', 'success');
+  }, [resetAllCarts, resetToDefaultDatabase, showToast]);
+
   const theme = VENDOR_THEMES[activeVendor.themeColor] ?? VENDOR_THEMES.emerald;
 
   return (
     <div className="min-h-dvh bg-slate-200">
       <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-slate-50 shadow-2xl">
-        {/* 頂部大字體 Toast 提示條（含單品刪除復原按鈕） */}
-        {toast && (
-          <div
-            role="status"
-            aria-live="polite"
-            className={`pointer-events-none fixed top-20 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl px-4 py-3 text-lg font-extrabold text-white shadow-xl ${
-              toast.type === 'error' ? 'bg-rose-700' : 'bg-slate-900'
-            }`}
-          >
-            <span className="min-w-0 flex-1 break-words text-center">{toast.text}</span>
-            {toast.actionLabel && toast.onAction && (
-              <button
-                type="button"
-                onClick={toast.onAction}
-                className="pointer-events-auto shrink-0 rounded-xl bg-amber-400 px-3.5 py-1.5 text-base font-extrabold text-slate-950 hover:bg-amber-300 active:bg-amber-500 whitespace-nowrap"
-              >
-                {toast.actionLabel}
-              </button>
-            )}
-          </div>
-        )}
+        <ToastBanner toast={toast} />
 
         {/* 頂部廠商主題標題列（瘦身防跑版 + 精巧 Aa 字級切換） */}
         <header className={`${theme.headerBg} px-3.5 py-3 text-white transition-colors`}>
@@ -131,7 +154,7 @@ export function App() {
           )}
         </header>
 
-        {/* 模組 A：頂部多廠商大按鈕切換列 */}
+        {/* 頂部多廠商大按鈕切換列 */}
         <VendorTabs
           vendors={vendors}
           activeVendorId={activeVendorId}
@@ -150,10 +173,12 @@ export function App() {
           <OrderCart
             vendor={activeVendor}
             cartItems={activeCart}
+            lastOrderItems={activeLastOrder}
             onAdjustQuantity={adjustItemQuantity}
             onRemoveItem={removeItemFromCart}
             onToggleTag={toggleItemTag}
             onRequestClear={() => setClearConfirmOpen(true)}
+            onRestoreLastOrder={restoreLastOrder}
           />
 
           {/* 低調防誤觸維護入口（移離頂部視覺熱區） */}
@@ -169,10 +194,11 @@ export function App() {
           </div>
         </main>
 
-        {/* 模組 D：底部固定預覽與一鍵傳 LINE / 複製 */}
+        {/* 底部固定預覽與一鍵傳 LINE / 複製 */}
         <LinePreviewBar
           vendor={activeVendor}
           cartItems={activeCart}
+          onOrderDispatched={recordLastOrder}
           onNotify={showToast}
         />
 
@@ -191,38 +217,42 @@ export function App() {
           onCancel={() => setClearConfirmOpen(false)}
         />
 
-        {/* 維護入口防誤觸保護彈窗 */}
+        {/* 延遲載入：維護入口防誤觸保護彈窗 */}
         {guardOpen && (
-          <AdminGuardModal
-            open={guardOpen}
-            adminPin={adminPin}
-            onUnlock={() => {
-              setGuardOpen(false);
-              setAdminOpen(true);
-            }}
-            onResetPin={() => {
-              updateAdminPin(null);
-              showToast('已重設密碼，改回長按 2 秒進入', 'success');
-            }}
-            onCancel={() => setGuardOpen(false)}
-          />
+          <Suspense fallback={<ModalLoadingFallback />}>
+            <AdminGuardModal
+              open={guardOpen}
+              adminPin={adminPin}
+              onUnlock={() => {
+                setGuardOpen(false);
+                setAdminOpen(true);
+              }}
+              onResetPin={() => {
+                updateAdminPin(null);
+                showToast('已重設密碼，改回長按 2 秒進入', 'success');
+              }}
+              onCancel={() => setGuardOpen(false)}
+            />
+          </Suspense>
         )}
 
-        {/* 模組 E：家屬維護後台 */}
+        {/* 延遲載入：家屬維護後台 */}
         {adminOpen && (
-          <AdminModal
-            open={adminOpen}
-            database={database}
-            initialVendorId={activeVendorId}
-            uiScale={uiScale}
-            adminPin={adminPin}
-            onChangeUiScale={setUiScale}
-            onUpdateAdminPin={updateAdminPin}
-            onClose={() => setAdminOpen(false)}
-            onUpdateDatabase={updateDatabase}
-            onResetDefaults={resetToDefaultDatabase}
-            onNotify={showToast}
-          />
+          <Suspense fallback={<ModalLoadingFallback />}>
+            <AdminModal
+              open={adminOpen}
+              database={database}
+              initialVendorId={activeVendorId}
+              uiScale={uiScale}
+              adminPin={adminPin}
+              onChangeUiScale={setUiScale}
+              onUpdateAdminPin={updateAdminPin}
+              onClose={() => setAdminOpen(false)}
+              onUpdateDatabase={handleUpdateDatabase}
+              onResetDefaults={handleResetDefaults}
+              onNotify={showToast}
+            />
+          </Suspense>
         )}
       </div>
     </div>

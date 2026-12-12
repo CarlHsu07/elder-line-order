@@ -1,4 +1,4 @@
-import type { OrderItem, Vendor } from '../types/order';
+import type { OrderItem, Vendor } from '../../../shared/types/order';
 
 /**
  * 修正浮點數誤差，保留最多兩位小數

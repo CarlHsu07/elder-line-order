@@ -5,16 +5,18 @@ import {
   loadAdminPin,
   loadCarts,
   loadDatabase,
+  loadLastOrders,
   loadUiScale,
   parseAndValidateDatabaseJson,
   saveAdminPin,
   saveCarts,
   saveDatabase,
+  saveLastOrders,
   saveUiScale,
   UI_SCALE_STORAGE_KEY,
 } from './storage';
 
-describe('storage & JSON 匯入驗證', () => {
+describe('storage & Valibot Schema 匯入驗證', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -22,13 +24,16 @@ describe('storage & JSON 匯入驗證', () => {
   it('無儲存資料時回傳預設資料庫，並可正確儲存與讀取', () => {
     const initial = loadDatabase();
     expect(initial.vendors.length).toBeGreaterThanOrEqual(3);
-    expect(initial.vendors[0].name).toBe('山珍香菇行');
+    expect(initial.vendors[0]?.name).toBe('山珍香菇行');
+
+    const firstVendor = initial.vendors[0];
+    if (!firstVendor) throw new Error('expected default vendor');
 
     const modified = {
       ...initial,
       vendors: [
         {
-          ...initial.vendors[0],
+          ...firstVendor,
           name: '自訂香菇行',
         },
       ],
@@ -37,7 +42,7 @@ describe('storage & JSON 匯入驗證', () => {
     expect(saveDatabase(modified)).toBe(true);
     const reloaded = loadDatabase();
     expect(reloaded.vendors).toHaveLength(1);
-    expect(reloaded.vendors[0].name).toBe('自訂香菇行');
+    expect(reloaded.vendors[0]?.name).toBe('自訂香菇行');
   });
 
   it('合法 JSON 匯出後再匯入應完整保留所有廠商與跳動單位 step', () => {
@@ -54,7 +59,7 @@ describe('storage & JSON 匯入驗證', () => {
     }
   });
 
-  it('舊版未填寫 step 欄位的 JSON 應自動補上預設值 1', () => {
+  it('舊版未填寫 step 欄位的 JSON 應透過 migrateDatabase 自動補上預設值 1', () => {
     const legacyJson = JSON.stringify({
       version: 1,
       vendors: [
@@ -70,8 +75,9 @@ describe('storage & JSON 匯入驗證', () => {
     const result = parseAndValidateDatabaseJson(legacyJson);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.data.vendors[0].items[0].step).toBe(1);
-      expect(result.data.vendors[0].headerTemplate).toBe('');
+      expect(result.data.vendors[0]?.items[0]?.step).toBe(1);
+      expect(result.data.vendors[0]?.headerTemplate).toBe('');
+      expect(result.data.vendors[0]?.icon).toBe('🏪');
     }
   });
 
@@ -126,7 +132,7 @@ describe('storage & JSON 匯入驗證', () => {
     }
   });
 
-  it('能正確保存與讀取多廠商獨立購物車', () => {
+  it('能正確保存與讀取多廠商獨立購物車與上次訂購紀錄', () => {
     saveCarts({
       'vendor-mushroom': [
         { menuItemId: 'i1', name: '海茸', unit: '斤', step: 0.5, quantity: 0.5, selectedTags: [] },
@@ -145,8 +151,17 @@ describe('storage & JSON 匯入驗證', () => {
 
     const loaded = loadCarts();
     expect(loaded['vendor-mushroom']).toHaveLength(1);
-    expect(loaded['vendor-mushroom'][0].quantity).toBe(0.5);
-    expect(loaded['vendor-meat'][0].selectedTags).toEqual(['絞細一點']);
+    expect(loaded['vendor-mushroom']?.[0]?.quantity).toBe(0.5);
+    expect(loaded['vendor-meat']?.[0]?.selectedTags).toEqual(['絞細一點']);
+
+    saveLastOrders({
+      'vendor-mushroom': [
+        { menuItemId: 'i1', name: '海茸', unit: '斤', step: 0.5, quantity: 1, selectedTags: [] },
+      ],
+    });
+    const loadedHistory = loadLastOrders();
+    expect(loadedHistory['vendor-mushroom']).toHaveLength(1);
+    expect(loadedHistory['vendor-mushroom']?.[0]?.quantity).toBe(1);
   });
 
   it('能正確讀寫介面大小 uiScale，無效值時安全降級為 md', () => {

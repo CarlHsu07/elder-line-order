@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { OrderItem, Vendor } from '../types/order';
+import type { OrderItem, Vendor } from '../../../shared/types/order';
 import {
   formatOrderLine,
   formatOrderMessage,

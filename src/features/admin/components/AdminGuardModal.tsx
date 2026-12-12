@@ -1,5 +1,6 @@
 import { ArrowLeft, Delete, Lock, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useModalA11y } from '../../../shared/hooks/useModalA11y';
 
 interface AdminGuardModalProps {
   open: boolean;
@@ -11,6 +12,7 @@ interface AdminGuardModalProps {
 
 const HOLD_UNLOCK_MS = 2000;
 const HOLD_RESET_MS = 5000;
+const TICK_MS = 50;
 
 export function AdminGuardModal({
   open,
@@ -19,44 +21,45 @@ export function AdminGuardModal({
   onResetPin,
   onCancel,
 }: AdminGuardModalProps) {
+  useModalA11y(open, onCancel);
+
   const [holdProgress, setHoldProgress] = useState(0);
   const [holdHint, setHoldHint] = useState<string | null>(null);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
   const [resetProgress, setResetProgress] = useState(0);
 
-  const rafRef = useRef<number | null>(null);
-  const resetRafRef = useRef<number | null>(null);
+  const intervalRef = useRef<number | null>(null);
+  const resetIntervalRef = useRef<number | null>(null);
   const holdingRef = useRef(false);
   const resettingRef = useRef(false);
 
   const stopHold = (showShortTapHint: boolean) => {
+    const wasHolding = holdingRef.current;
     holdingRef.current = false;
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
+    if (intervalRef.current !== null) {
+      window.clearInterval(intervalRef.current);
+      intervalRef.current = null;
     }
-    setHoldProgress((prev) => {
-      if (showShortTapHint && prev > 0 && prev < 100) {
-        setHoldHint('請持續按住 2 秒不放即可進入');
-      }
-      return 0;
-    });
+    setHoldProgress(0);
+    if (showShortTapHint && wasHolding) {
+      setHoldHint('請持續按住 2 秒不放即可進入');
+    }
   };
 
   const stopResetHold = () => {
     resettingRef.current = false;
-    if (resetRafRef.current !== null) {
-      cancelAnimationFrame(resetRafRef.current);
-      resetRafRef.current = null;
+    if (resetIntervalRef.current !== null) {
+      window.clearInterval(resetIntervalRef.current);
+      resetIntervalRef.current = null;
     }
     setResetProgress(0);
   };
 
   useEffect(() => {
     return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      if (resetRafRef.current !== null) cancelAnimationFrame(resetRafRef.current);
+      if (intervalRef.current !== null) window.clearInterval(intervalRef.current);
+      if (resetIntervalRef.current !== null) window.clearInterval(resetIntervalRef.current);
     };
   }, []);
 
@@ -66,49 +69,47 @@ export function AdminGuardModal({
     if (holdingRef.current) return;
     holdingRef.current = true;
     setHoldHint(null);
-    const startTime = performance.now();
+    let elapsed = 0;
 
-    const tick = (now: number) => {
+    intervalRef.current = window.setInterval(() => {
       if (!holdingRef.current) return;
-      const elapsed = now - startTime;
+      elapsed += TICK_MS;
       const pct = Math.min(100, (elapsed / HOLD_UNLOCK_MS) * 100);
       setHoldProgress(pct);
-      if (pct >= 100) {
+      if (elapsed >= HOLD_UNLOCK_MS) {
         holdingRef.current = false;
-        rafRef.current = null;
+        if (intervalRef.current !== null) {
+          window.clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
         setHoldProgress(0);
         onUnlock();
-        return;
       }
-      rafRef.current = requestAnimationFrame(tick);
-    };
-
-    rafRef.current = requestAnimationFrame(tick);
+    }, TICK_MS);
   };
 
   const startHoldResetPin = () => {
     if (resettingRef.current) return;
     resettingRef.current = true;
-    const startTime = performance.now();
+    let elapsed = 0;
 
-    const tick = (now: number) => {
+    resetIntervalRef.current = window.setInterval(() => {
       if (!resettingRef.current) return;
-      const elapsed = now - startTime;
+      elapsed += TICK_MS;
       const pct = Math.min(100, (elapsed / HOLD_RESET_MS) * 100);
       setResetProgress(pct);
-      if (pct >= 100) {
+      if (elapsed >= HOLD_RESET_MS) {
         resettingRef.current = false;
-        resetRafRef.current = null;
+        if (resetIntervalRef.current !== null) {
+          window.clearInterval(resetIntervalRef.current);
+          resetIntervalRef.current = null;
+        }
         setResetProgress(0);
         setPinInput('');
         setPinError(null);
         onResetPin();
-        return;
       }
-      resetRafRef.current = requestAnimationFrame(tick);
-    };
-
-    resetRafRef.current = requestAnimationFrame(tick);
+    }, TICK_MS);
   };
 
   const handleDigitPress = (digit: string) => {
@@ -242,7 +243,7 @@ export function AdminGuardModal({
                   className="relative min-h-[44px] w-full overflow-hidden rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-bold text-slate-700 select-none"
                 >
                   <span
-                    className="absolute inset-y-0 left-0 bg-rose-200 transition-none"
+                    className="absolute inset-y-0 left-0 bg-rose-200 transition-[width] duration-75"
                     style={{ width: `${resetProgress}%` }}
                   />
                   <span className="relative z-10">
@@ -276,7 +277,7 @@ export function AdminGuardModal({
               >
                 <span
                   aria-hidden="true"
-                  className="absolute inset-y-0 left-0 bg-amber-300/85 transition-none"
+                  className="absolute inset-y-0 left-0 bg-amber-300/85 transition-[width] duration-75"
                   style={{ width: `${holdProgress}%` }}
                 />
                 <ShieldCheck className="relative z-10 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -297,3 +298,5 @@ export function AdminGuardModal({
     </div>
   );
 }
+
+export default AdminGuardModal;

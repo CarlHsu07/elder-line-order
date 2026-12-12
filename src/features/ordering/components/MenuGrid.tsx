@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
-import { VENDOR_THEMES } from '../data/defaultVendors';
-import type { MenuItem, OrderItem, Vendor } from '../types/order';
+import { VENDOR_THEMES } from '../../../shared/data/defaultVendors';
+import type { MenuItem, OrderItem, Vendor } from '../../../shared/types/order';
 import { formatQuantityWithUnit, formatStepText } from '../utils/messageFormatter';
 
 interface MenuGridProps {
@@ -52,7 +52,6 @@ export function MenuGrid({ vendor, cartItems, onAddItem }: MenuGridProps) {
                   : 'border-slate-300 bg-white hover:border-slate-400 hover:bg-slate-50 shadow-xs'
               }`}
             >
-              {/* 上方列：菜名獨佔寬度，避免被數量徽章擠成直排斷字 */}
               <div className="flex items-start justify-between gap-1.5">
                 <span className="min-w-0 flex-1 break-words text-xl leading-snug font-extrabold text-slate-950">
                   {item.name}
@@ -64,7 +63,6 @@ export function MenuGrid({ vendor, cartItems, onAddItem }: MenuGridProps) {
                 )}
               </div>
 
-              {/* 下方列：左側跳動單位、右側已選數量徽章 */}
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
                 <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-sm font-bold text-slate-800 whitespace-nowrap">
                   每次 +{stepDisplay}

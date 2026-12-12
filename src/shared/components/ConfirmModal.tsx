@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -21,6 +22,8 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  useModalA11y(open, onCancel);
+
   if (!open) return null;
 
   return (
@@ -30,7 +33,7 @@ export function ConfirmModal({
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border-2 border-slate-200">
+      <div className="w-full max-w-md rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-2xl">
         <div className="flex items-start gap-3">
           <div
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
