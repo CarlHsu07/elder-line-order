@@ -1,5 +1,5 @@
 import { Lock } from 'lucide-react';
-import { Suspense, lazy, useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { LinePreviewBar } from './features/ordering/components/LinePreviewBar';
 import { MenuGrid } from './features/ordering/components/MenuGrid';
 import { OrderCart } from './features/ordering/components/OrderCart';
@@ -78,9 +78,8 @@ export function App() {
   const handleUpdateDatabase = useCallback(
     (nextDb: AppDatabase) => {
       updateDatabase(nextDb);
-      reconcileWithDatabase(nextDb);
     },
-    [reconcileWithDatabase, updateDatabase],
+    [updateDatabase],
   );
 
   const handleResetDefaults = useCallback(() => {
@@ -90,6 +89,18 @@ export function App() {
   }, [resetAllCarts, resetToDefaultDatabase, showToast]);
 
   const theme = VENDOR_THEMES[activeVendor.themeColor] ?? VENDOR_THEMES.emerald;
+
+  useEffect(() => {
+    reconcileWithDatabase(database);
+  }, [database, reconcileWithDatabase]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme.themeHex);
+    }
+  }, [theme.themeHex]);
 
   return (
     <div className="min-h-dvh bg-slate-200">

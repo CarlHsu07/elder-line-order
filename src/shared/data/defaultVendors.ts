@@ -2,6 +2,7 @@ import type { AppDatabase, ThemeColor, Vendor } from '../types/order';
 
 export interface VendorThemeStyles {
   label: string;
+  themeHex: string;
   headerBg: string;
   tabActive: string;
   cardSelectedBorder: string;
@@ -20,6 +21,7 @@ export interface VendorThemeStyles {
 export const VENDOR_THEMES: Record<ThemeColor, VendorThemeStyles> = {
   emerald: {
     label: '翠綠（菜攤）',
+    themeHex: '#047857',
     headerBg: 'bg-emerald-700',
     tabActive: 'bg-emerald-700 text-white border-emerald-800 shadow-md',
     cardSelectedBorder: 'border-emerald-600 ring-2 ring-emerald-500',
@@ -33,6 +35,7 @@ export const VENDOR_THEMES: Record<ThemeColor, VendorThemeStyles> = {
   },
   rose: {
     label: '磚紅（肉舖）',
+    themeHex: '#be123c',
     headerBg: 'bg-rose-700',
     tabActive: 'bg-rose-700 text-white border-rose-800 shadow-md',
     cardSelectedBorder: 'border-rose-600 ring-2 ring-rose-500',
@@ -46,6 +49,7 @@ export const VENDOR_THEMES: Record<ThemeColor, VendorThemeStyles> = {
   },
   amber: {
     label: '暖橘（乾貨/水果）',
+    themeHex: '#b45309',
     headerBg: 'bg-amber-700',
     tabActive: 'bg-amber-700 text-white border-amber-800 shadow-md',
     cardSelectedBorder: 'border-amber-600 ring-2 ring-amber-500',
@@ -59,6 +63,7 @@ export const VENDOR_THEMES: Record<ThemeColor, VendorThemeStyles> = {
   },
   blue: {
     label: '深藍（漁產/水果）',
+    themeHex: '#1d4ed8',
     headerBg: 'bg-blue-700',
     tabActive: 'bg-blue-700 text-white border-blue-800 shadow-md',
     cardSelectedBorder: 'border-blue-600 ring-2 ring-blue-500',
@@ -72,6 +77,7 @@ export const VENDOR_THEMES: Record<ThemeColor, VendorThemeStyles> = {
   },
   purple: {
     label: '深紫（雜糧/其他）',
+    themeHex: '#7e22ce',
     headerBg: 'bg-purple-700',
     tabActive: 'bg-purple-700 text-white border-purple-800 shadow-md',
     cardSelectedBorder: 'border-purple-600 ring-2 ring-purple-500',

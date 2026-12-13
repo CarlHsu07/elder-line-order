@@ -26,7 +26,11 @@ export function BackupSection({
     const jsonString = exportDatabaseToJson(database);
     const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const dateStamp = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const dateStamp = `${year}-${month}-${day}`;
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = `elder-line-order-menu-${dateStamp}.json`;

@@ -126,5 +126,12 @@ describe('App 整合測試（核心訂菜、方案 A 刪除復原、照上次再
       await user.click(screen.getByRole('button', { name: digit }));
     }
     expect(await screen.findByRole('dialog', { name: '家屬專用維護菜單後台' })).toBeInTheDocument();
+
+    // 雙層彈窗 Escape 測試：打開還原確認彈窗後按 Escape，應只關閉確認彈窗而保留後台
+    await user.click(screen.getByRole('button', { name: '還原預設廠商與菜單' }));
+    expect(screen.getByRole('dialog', { name: '確定要還原預設菜單？' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: '確定要還原預設菜單？' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '家屬專用維護菜單後台' })).toBeInTheDocument();
   });
 });

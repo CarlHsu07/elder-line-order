@@ -29,7 +29,11 @@ export function OrderCart({
   const lastOrderPreview = lastOrderItems.map((item) => formatOrderLine(item)).join('、');
 
   return (
-    <section aria-label="已選訂貨清單" className="px-3.5 pt-4 pb-4">
+    <section
+      id="order-cart-section"
+      aria-label="已選訂貨清單"
+      className="scroll-mt-3 px-3.5 pt-4 pb-4"
+    >
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <h2 className="text-lg font-extrabold text-slate-900">
           已選清單（{cartItems.length} 項）

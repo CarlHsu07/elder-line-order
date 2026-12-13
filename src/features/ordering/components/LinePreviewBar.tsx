@@ -64,13 +64,13 @@ export function LinePreviewBar({
     }
   };
 
-  const handleSendToLine = async () => {
+  const handleSendToLine = () => {
     if (!hasItems) return;
     onOrderDispatched();
-    await copyTextSafely(message);
-    onNotify('✅ 已複製並準備開啟 LINE', 'success');
     const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
     window.open(lineUrl, '_blank', 'noopener,noreferrer');
+    void copyTextSafely(message);
+    onNotify('✅ 已複製並準備開啟 LINE', 'success');
   };
 
   return (

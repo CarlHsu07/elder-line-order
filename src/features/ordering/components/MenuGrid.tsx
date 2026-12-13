@@ -26,13 +26,29 @@ export function MenuGrid({ vendor, cartItems, onAddItem }: MenuGridProps) {
     );
   }
 
+  const handleScrollToCart = () => {
+    document
+      .getElementById('order-cart-section')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <section aria-label={`${vendor.name}品項選單`} className="px-3.5 pt-3.5 pb-2">
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <h2 className="text-lg font-extrabold text-slate-900">點選品項加入清單</h2>
-        <span className="shrink-0 text-base font-semibold text-slate-700">
-          共 {vendor.items.length} 項
-        </span>
+        {cartItems.length > 0 ? (
+          <button
+            type="button"
+            onClick={handleScrollToCart}
+            className={`shrink-0 rounded-xl px-3 py-1 text-sm font-extrabold transition whitespace-nowrap ${theme.softBg}`}
+          >
+            看已選 ({cartItems.length}) ↓
+          </button>
+        ) : (
+          <span className="shrink-0 text-base font-semibold text-slate-700">
+            共 {vendor.items.length} 項
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
