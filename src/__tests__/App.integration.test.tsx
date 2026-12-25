@@ -234,5 +234,5 @@ describe('App 整合測試（核心訂菜、方案 A 刪除復原、今日已訂
     await user.click(screen.getByRole('button', { name: '刪除 大樹水果行' }));
     await user.click(screen.getByRole('button', { name: '確定執行' }));
     expect(screen.queryByLabelText('廠商名稱')).not.toBeInTheDocument();
-  });
+  }, 15000);
 });

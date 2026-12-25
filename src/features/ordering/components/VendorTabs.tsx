@@ -32,7 +32,7 @@ export function VendorTabs({
               type="button"
               onClick={() => onSelectVendor(vendor.id)}
               aria-pressed={isActive}
-              className={`relative flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 text-lg font-bold transition ${
+              className={`relative flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 text-lg font-bold transition duration-150 active:scale-95 ${
                 isActive
                   ? theme.tabActive
                   : 'border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100 active:bg-slate-200'
@@ -45,7 +45,7 @@ export function VendorTabs({
               {sentToday && (
                 <span
                   aria-label="今日已訂"
-                  className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-extrabold whitespace-nowrap ${
+                  className={`anim-badge-pop inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-extrabold whitespace-nowrap ${
                     isActive
                       ? 'bg-white text-emerald-800'
                       : 'border border-emerald-300 bg-emerald-100 text-emerald-900'
@@ -57,7 +57,8 @@ export function VendorTabs({
               )}
               {count > 0 && (
                 <span
-                  className={`ml-0.5 inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full px-1.5 text-sm font-extrabold ${
+                  key={count}
+                  className={`anim-badge-pop ml-0.5 inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full px-1.5 text-sm font-extrabold ${
                     isActive ? 'bg-white text-slate-900' : 'bg-rose-600 text-white'
                   }`}
                   aria-label={`已選 ${count} 項`}

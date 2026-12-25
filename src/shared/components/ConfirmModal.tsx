@@ -32,12 +32,12 @@ export function ConfirmModal({
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-4 backdrop-blur-xs outline-none"
+      className="anim-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-4 backdrop-blur-xs outline-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-md rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-2xl">
+      <div className="anim-modal-pop w-full max-w-md rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-2xl">
         <div className="flex items-start gap-3">
           <div
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${

@@ -182,7 +182,7 @@ export function App() {
           </div>
 
           {sizePickerOpen && (
-            <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl bg-black/20 p-2">
+            <div className="anim-expand-down mt-2.5 flex items-center justify-between gap-2 rounded-2xl bg-black/20 p-2">
               <span className="pl-1 text-sm font-bold text-white/95 whitespace-nowrap">
                 畫面大小：
               </span>
@@ -198,7 +198,7 @@ export function App() {
                         setSizePickerOpen(false);
                       }}
                       aria-pressed={active}
-                      className={`min-h-[38px] rounded-xl text-base font-extrabold transition ${
+                      className={`min-h-[38px] rounded-xl text-base font-extrabold transition duration-150 active:scale-95 ${
                         active
                           ? 'bg-white text-slate-950 shadow-xs'
                           : 'bg-white/15 text-white hover:bg-white/25'
@@ -224,7 +224,7 @@ export function App() {
 
         {/* 今日已訂提醒橫幅（僅在當前廠商今日已送出時顯示） */}
         {activeTodayRecord && (
-          <div className="border-b border-emerald-200 bg-emerald-50 px-3.5 py-2">
+          <div className="anim-expand-down border-b border-emerald-200 bg-emerald-50 px-3.5 py-2">
             <div className="flex items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-1.5 text-sm font-extrabold text-emerald-950">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
@@ -235,7 +235,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setHistoryOpen(true)}
-                className="min-h-[36px] shrink-0 rounded-xl border border-emerald-300 bg-white px-3 text-sm font-extrabold text-emerald-900 transition hover:bg-emerald-100 active:bg-emerald-200 whitespace-nowrap"
+                className="min-h-[36px] shrink-0 rounded-xl border border-emerald-300 bg-white px-3 text-sm font-extrabold text-emerald-900 transition duration-150 hover:bg-emerald-100 active:scale-95 active:bg-emerald-200 whitespace-nowrap"
               >
                 查看紀錄
               </button>
@@ -245,22 +245,24 @@ export function App() {
 
         {/* 主操作區：品項點選區 + 已選清單 + 訂貨紀錄 + 頁底低調維護入口 */}
         <main className="flex-1">
-          <MenuGrid
-            vendor={activeVendor}
-            cartItems={activeCart}
-            onAddItem={addMenuItemToCart}
-          />
+          <div key={activeVendor.id} className="anim-vendor-enter">
+            <MenuGrid
+              vendor={activeVendor}
+              cartItems={activeCart}
+              onAddItem={addMenuItemToCart}
+            />
 
-          <OrderCart
-            vendor={activeVendor}
-            cartItems={activeCart}
-            lastOrderItems={activeLastOrder}
-            onAdjustQuantity={adjustItemQuantity}
-            onRemoveItem={removeItemFromCart}
-            onToggleTag={toggleItemTag}
-            onRequestClear={() => setClearConfirmOpen(true)}
-            onRestoreLastOrder={restoreLastOrder}
-          />
+            <OrderCart
+              vendor={activeVendor}
+              cartItems={activeCart}
+              lastOrderItems={activeLastOrder}
+              onAdjustQuantity={adjustItemQuantity}
+              onRemoveItem={removeItemFromCart}
+              onToggleTag={toggleItemTag}
+              onRequestClear={() => setClearConfirmOpen(true)}
+              onRestoreLastOrder={restoreLastOrder}
+            />
+          </div>
 
           {/* 訂貨紀錄按鈕（方便核對送菜與重訂） */}
           <div className="px-3.5 pt-1 pb-2">

@@ -63,7 +63,7 @@ export function OrderHistoryModal({
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-0 z-40 flex flex-col bg-slate-100 outline-none"
+      className="anim-sheet-up fixed inset-0 z-40 flex flex-col bg-slate-100 outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="訂貨紀錄"

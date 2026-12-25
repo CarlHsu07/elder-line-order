@@ -133,12 +133,12 @@ export function AdminGuardModal({
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs outline-none"
+      className="anim-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs outline-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-guard-title"
     >
-      <div className="w-full max-w-md rounded-3xl border-2 border-slate-200 bg-white p-5 shadow-2xl">
+      <div className="anim-modal-pop w-full max-w-md rounded-3xl border-2 border-slate-200 bg-white p-5 shadow-2xl">
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-800">
             <Lock className="h-6 w-6" aria-hidden="true" />

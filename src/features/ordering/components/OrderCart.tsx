@@ -86,7 +86,7 @@ export function OrderCart({
             return (
               <div
                 key={item.menuItemId}
-                className="rounded-2xl border-2 border-slate-300 bg-white p-3.5 shadow-xs"
+                className="anim-item-in rounded-2xl border-2 border-slate-300 bg-white p-3.5 shadow-xs"
               >
                 {/* 第 1 列：菜名 + 目前數量標籤 + 獨立紅色刪除按鈕 */}
                 <div className="flex items-center justify-between gap-2">
@@ -95,7 +95,8 @@ export function OrderCart({
                       {item.name}
                     </span>
                     <span
-                      className={`shrink-0 rounded-xl px-2.5 py-0.5 text-lg font-extrabold whitespace-nowrap ${theme.softBg}`}
+                      key={item.quantity}
+                      className={`anim-badge-pop shrink-0 rounded-xl px-2.5 py-0.5 text-lg font-extrabold whitespace-nowrap ${theme.softBg}`}
                     >
                       {formatQuantityWithUnit(item.quantity, item.unit)}
                     </span>
@@ -105,7 +106,7 @@ export function OrderCart({
                     type="button"
                     onClick={() => onRemoveItem(item.menuItemId)}
                     aria-label={`刪除 ${item.name}`}
-                    className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border-2 border-rose-300 bg-rose-50 px-3 text-base font-extrabold text-rose-800 transition hover:bg-rose-100 active:bg-rose-200 whitespace-nowrap"
+                    className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border-2 border-rose-300 bg-rose-50 px-3 text-base font-extrabold text-rose-800 transition duration-150 hover:bg-rose-100 active:scale-95 active:bg-rose-200 whitespace-nowrap"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     <span>刪除</span>
@@ -119,10 +120,10 @@ export function OrderCart({
                     disabled={atMinimum}
                     onClick={() => onAdjustQuantity(item.menuItemId, -step)}
                     aria-label={`${item.name} 減少 ${stepLabel}`}
-                    className={`flex min-h-[50px] items-center justify-center gap-1 rounded-2xl border-2 px-2 text-lg font-extrabold transition whitespace-nowrap ${
+                    className={`flex min-h-[50px] items-center justify-center gap-1 rounded-2xl border-2 px-2 text-lg font-extrabold transition duration-150 whitespace-nowrap ${
                       atMinimum
                         ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
-                        : 'border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200 active:bg-slate-300'
+                        : 'border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200 active:scale-95 active:bg-slate-300'
                     }`}
                   >
                     <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -133,7 +134,7 @@ export function OrderCart({
                     type="button"
                     onClick={() => onAdjustQuantity(item.menuItemId, step)}
                     aria-label={`${item.name} 增加 ${stepLabel}`}
-                    className={`flex min-h-[50px] items-center justify-center gap-1 rounded-2xl px-2 text-lg font-extrabold transition whitespace-nowrap ${theme.buttonBg} ${theme.buttonHover}`}
+                    className={`flex min-h-[50px] items-center justify-center gap-1 rounded-2xl px-2 text-lg font-extrabold transition duration-150 active:scale-95 whitespace-nowrap ${theme.buttonBg} ${theme.buttonHover}`}
                   >
                     <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{stepLabel}</span>
@@ -144,7 +145,7 @@ export function OrderCart({
                       type="button"
                       onClick={() => onAdjustQuantity(item.menuItemId, 1)}
                       aria-label={`${item.name} 增加 1`}
-                      className="flex min-h-[50px] items-center justify-center gap-1 rounded-2xl border-2 border-slate-800 bg-slate-800 px-2 text-lg font-extrabold text-white transition hover:bg-slate-900 active:bg-black whitespace-nowrap"
+                      className="flex min-h-[50px] items-center justify-center gap-1 rounded-2xl border-2 border-slate-800 bg-slate-800 px-2 text-lg font-extrabold text-white transition duration-150 hover:bg-slate-900 active:scale-95 active:bg-black whitespace-nowrap"
                     >
                       <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>1</span>
@@ -165,7 +166,7 @@ export function OrderCart({
                             type="button"
                             onClick={() => onToggleTag(item.menuItemId, tag)}
                             aria-pressed={selected}
-                            className={`flex min-h-[46px] items-center gap-1.5 rounded-full border-2 px-3.5 text-base font-bold transition ${
+                            className={`flex min-h-[46px] items-center gap-1.5 rounded-full border-2 px-3.5 text-base font-bold transition duration-150 active:scale-95 ${
                               selected
                                 ? `${theme.buttonBg} border-transparent shadow-xs`
                                 : 'border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100'

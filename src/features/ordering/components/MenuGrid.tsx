@@ -62,7 +62,7 @@ export function MenuGrid({ vendor, cartItems, onAddItem }: MenuGridProps) {
               key={item.id}
               type="button"
               onClick={() => onAddItem(item)}
-              className={`relative flex min-h-[96px] flex-col justify-between rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${
+              className={`relative flex min-h-[96px] flex-col justify-between rounded-2xl border-2 p-3 text-left transition duration-150 active:scale-[0.96] ${
                 inCart
                   ? `${theme.cardSelectedBorder} ${theme.cardSelectedBg} shadow-md`
                   : 'border-slate-300 bg-white hover:border-slate-400 hover:bg-slate-50 shadow-xs'
@@ -73,7 +73,7 @@ export function MenuGrid({ vendor, cartItems, onAddItem }: MenuGridProps) {
                   {item.name}
                 </span>
                 {!inCart && (
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-colors">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </span>
                 )}
@@ -85,7 +85,8 @@ export function MenuGrid({ vendor, cartItems, onAddItem }: MenuGridProps) {
                 </span>
                 {inCart && (
                   <span
-                    className={`shrink-0 rounded-lg px-2.5 py-0.5 text-base font-extrabold whitespace-nowrap ${theme.badgeBg}`}
+                    key={inCart.quantity}
+                    className={`anim-badge-pop shrink-0 rounded-lg px-2.5 py-0.5 text-base font-extrabold whitespace-nowrap ${theme.badgeBg}`}
                   >
                     {formatQuantityWithUnit(inCart.quantity, inCart.unit)}
                   </span>

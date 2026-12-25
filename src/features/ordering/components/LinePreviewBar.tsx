@@ -117,7 +117,7 @@ export function LinePreviewBar({
       {expanded && (
         <div
           aria-live="polite"
-          className="mt-2 max-h-36 overflow-y-auto rounded-2xl border-2 border-slate-300 bg-slate-50 p-3"
+          className="anim-expand-up mt-2 max-h-36 overflow-y-auto rounded-2xl border-2 border-slate-300 bg-slate-50 p-3"
         >
           {hasItems ? (
             <pre className="whitespace-pre-wrap break-words font-sans text-lg leading-relaxed font-bold text-slate-950">
@@ -137,9 +137,9 @@ export function LinePreviewBar({
           type="button"
           disabled={!hasItems}
           onClick={handleSendToLine}
-          className={`flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl px-3 text-lg font-extrabold text-white transition whitespace-nowrap ${
+          className={`flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl px-3 text-lg font-extrabold text-white transition duration-150 whitespace-nowrap ${
             hasItems
-              ? 'bg-[#06C755] hover:bg-[#05b34c] active:bg-[#049c42] shadow-md'
+              ? 'bg-[#06C755] hover:bg-[#05b34c] active:scale-[0.97] active:bg-[#049c42] shadow-md'
               : 'cursor-not-allowed bg-slate-300 text-slate-600'
           }`}
         >
@@ -151,9 +151,9 @@ export function LinePreviewBar({
           type="button"
           disabled={!hasItems}
           onClick={handleCopyOnly}
-          className={`flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl px-3 text-lg font-extrabold text-white transition whitespace-nowrap ${
+          className={`flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl px-3 text-lg font-extrabold text-white transition duration-150 whitespace-nowrap ${
             hasItems
-              ? 'bg-blue-800 hover:bg-blue-900 active:bg-blue-950 shadow-md'
+              ? 'bg-blue-800 hover:bg-blue-900 active:scale-[0.97] active:bg-blue-950 shadow-md'
               : 'cursor-not-allowed bg-slate-300 text-slate-600'
           }`}
         >
