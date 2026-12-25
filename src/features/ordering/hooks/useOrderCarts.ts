@@ -11,6 +11,7 @@ import {
 } from '../../../shared/utils/storage';
 import {
   cartReducer,
+  reconcileCartsWithDatabase,
   reconcileOrderItemsWithVendor,
   type CartsState,
 } from '../utils/cartReducer';
@@ -142,6 +143,7 @@ export function useOrderCarts({
 
   const reconcileWithDatabase = useCallback((database: AppDatabase) => {
     dispatch({ type: 'RECONCILE_DB', database });
+    setLastOrders((prev) => reconcileCartsWithDatabase(prev, database));
   }, []);
 
   const resetAllCarts = useCallback(() => {

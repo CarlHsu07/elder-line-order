@@ -133,5 +133,12 @@ describe('App 整合測試（核心訂菜、方案 A 刪除復原、照上次再
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: '確定要還原預設菜單？' })).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: '家屬專用維護菜單後台' })).toBeInTheDocument();
+
+    // 編輯廠商時將該廠商刪除，應關閉殘留編輯表單
+    await user.click(screen.getByRole('button', { name: '編輯 大樹水果行' }));
+    expect(screen.getByLabelText('廠商名稱')).toHaveValue('大樹水果行');
+    await user.click(screen.getByRole('button', { name: '刪除 大樹水果行' }));
+    await user.click(screen.getByRole('button', { name: '確定執行' }));
+    expect(screen.queryByLabelText('廠商名稱')).not.toBeInTheDocument();
   });
 });

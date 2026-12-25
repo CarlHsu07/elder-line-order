@@ -22,8 +22,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { hasError: true };
   }
 
-  override componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // 保留錯誤邊界防止整頁白屏
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
+    console.error('ErrorBoundary caught an error:', error, info);
   }
 
   private handleReload = () => {

@@ -21,23 +21,43 @@ export function reconcileOrderItemsWithVendor(
 ): OrderItem[] {
   const menuMap = new Map(vendor.items.map((m) => [m.id, m]));
   const updated: OrderItem[] = [];
+  let changed = false;
 
   for (const item of items) {
     const latestMenu = menuMap.get(item.menuItemId);
-    if (!latestMenu) continue;
+    if (!latestMenu) {
+      changed = true;
+      continue;
+    }
 
+    const nextStep = latestMenu.step > 0 ? latestMenu.step : 1;
+    const nextQty = item.quantity < nextStep ? nextStep : item.quantity;
     const validTagSet = new Set(latestMenu.quickTags ?? []);
-    updated.push({
-      menuItemId: latestMenu.id,
-      name: latestMenu.name,
-      unit: latestMenu.defaultUnit,
-      step: latestMenu.step > 0 ? latestMenu.step : 1,
-      quantity: item.quantity,
-      selectedTags: item.selectedTags.filter((tag) => validTagSet.has(tag)),
-    });
+    const nextTags = item.selectedTags.filter((tag) => validTagSet.has(tag));
+
+    const itemChanged =
+      latestMenu.name !== item.name ||
+      latestMenu.defaultUnit !== item.unit ||
+      nextStep !== item.step ||
+      nextQty !== item.quantity ||
+      nextTags.length !== item.selectedTags.length;
+
+    if (itemChanged) {
+      changed = true;
+      updated.push({
+        menuItemId: latestMenu.id,
+        name: latestMenu.name,
+        unit: latestMenu.defaultUnit,
+        step: nextStep,
+        quantity: nextQty,
+        selectedTags: nextTags,
+      });
+    } else {
+      updated.push(item);
+    }
   }
 
-  return updated;
+  return changed ? updated : items;
 }
 
 export function reconcileCartsWithDatabase(
@@ -46,18 +66,27 @@ export function reconcileCartsWithDatabase(
 ): CartsState {
   const vendorMap = new Map(nextDb.vendors.map((v) => [v.id, v]));
   const nextCarts: CartsState = {};
+  let changed = false;
 
   for (const [vendorId, items] of Object.entries(prevCarts)) {
     const vendor = vendorMap.get(vendorId);
-    if (!vendor) continue;
+    if (!vendor) {
+      changed = true;
+      continue;
+    }
 
     const updatedItems = reconcileOrderItemsWithVendor(items, vendor);
+    if (updatedItems !== items) {
+      changed = true;
+    }
     if (updatedItems.length > 0) {
       nextCarts[vendorId] = updatedItems;
+    } else if (items.length > 0) {
+      changed = true;
     }
   }
 
-  return nextCarts;
+  return changed ? nextCarts : prevCarts;
 }
 
 export function cartReducer(state: CartsState, action: CartAction): CartsState {

@@ -98,8 +98,18 @@ export function PreferencesSection({
           可選填 4 位數字密碼，設定後需輸入密碼才可進入維護介面。
         </p>
 
-        <div className="mt-2.5 flex flex-wrap gap-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSavePin();
+          }}
+          className="mt-2.5 flex flex-wrap gap-2"
+        >
+          <label htmlFor="admin-pin-input" className="sr-only">
+            4 位數家屬密碼
+          </label>
           <input
+            id="admin-pin-input"
             type="password"
             inputMode="numeric"
             maxLength={4}
@@ -112,8 +122,7 @@ export function PreferencesSection({
             className="min-h-[48px] min-w-[140px] flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 text-lg font-bold tracking-widest text-slate-950"
           />
           <button
-            type="button"
-            onClick={handleSavePin}
+            type="submit"
             className="min-h-[48px] shrink-0 rounded-xl bg-slate-900 px-4 text-base font-bold text-white hover:bg-slate-800 whitespace-nowrap"
           >
             {adminPin ? '更換密碼' : '啟用密碼'}
@@ -127,7 +136,7 @@ export function PreferencesSection({
               關閉密碼
             </button>
           )}
-        </div>
+        </form>
 
         {pinMessage && (
           <p className="mt-2 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-900">

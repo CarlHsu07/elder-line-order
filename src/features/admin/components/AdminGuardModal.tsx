@@ -240,7 +240,19 @@ export function AdminGuardModal({
                   onPointerUp={stopResetHold}
                   onPointerLeave={stopResetHold}
                   onPointerCancel={stopResetHold}
-                  className="relative min-h-[44px] w-full overflow-hidden rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-bold text-slate-700 select-none"
+                  onContextMenu={(e) => e.preventDefault()}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+                      e.preventDefault();
+                      startHoldResetPin();
+                    }
+                  }}
+                  onKeyUp={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      stopResetHold();
+                    }
+                  }}
+                  className="relative min-h-[44px] w-full touch-none overflow-hidden rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-bold text-slate-700 select-none"
                 >
                   <span
                     className="absolute inset-y-0 left-0 bg-rose-200 transition-[width] duration-75"
@@ -262,6 +274,7 @@ export function AdminGuardModal({
                 onPointerUp={() => stopHold(true)}
                 onPointerLeave={() => stopHold(false)}
                 onPointerCancel={() => stopHold(false)}
+                onContextMenu={(e) => e.preventDefault()}
                 onKeyDown={(e) => {
                   if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
                     e.preventDefault();
@@ -273,7 +286,7 @@ export function AdminGuardModal({
                     stopHold(true);
                   }
                 }}
-                className="relative flex min-h-[54px] w-full select-none items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-slate-400 bg-slate-100 px-4 text-lg font-extrabold text-slate-900 transition active:scale-[0.99]"
+                className="relative flex min-h-[54px] w-full touch-none select-none items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-slate-400 bg-slate-100 px-4 text-lg font-extrabold text-slate-900 transition active:scale-[0.99]"
               >
                 <span
                   aria-hidden="true"

@@ -187,4 +187,41 @@ describe('storage & Valibot Schema 匯入驗證', () => {
     expect(saveAdminPin(null)).toBe(true);
     expect(loadAdminPin()).toBeNull();
   });
+
+  it('攔截重複的廠商識別碼與品項識別碼', () => {
+    const dupVendor = parseAndValidateDatabaseJson(
+      JSON.stringify({
+        version: 1,
+        vendors: [
+          { id: 'v1', name: '菜攤A', themeColor: 'emerald', items: [] },
+          { id: 'v1', name: '菜攤B', themeColor: 'rose', items: [] },
+        ],
+      }),
+    );
+    expect(dupVendor.ok).toBe(false);
+    if (!dupVendor.ok) {
+      expect(dupVendor.error).toContain('重複');
+    }
+
+    const dupItem = parseAndValidateDatabaseJson(
+      JSON.stringify({
+        version: 1,
+        vendors: [
+          {
+            id: 'v1',
+            name: '菜攤A',
+            themeColor: 'emerald',
+            items: [
+              { id: 'i1', name: '高麗菜', defaultUnit: '顆', step: 1 },
+              { id: 'i1', name: '大白菜', defaultUnit: '顆', step: 1 },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(dupItem.ok).toBe(false);
+    if (!dupItem.ok) {
+      expect(dupItem.error).toContain('重複');
+    }
+  });
 });

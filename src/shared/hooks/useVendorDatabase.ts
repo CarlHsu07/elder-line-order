@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_VENDORS } from '../data/defaultVendors';
 import type { AppDatabase, Vendor } from '../types/order';
 import {
@@ -32,8 +32,10 @@ export function useVendorDatabase() {
     const saved = loadActiveVendorId(fallback);
     return database.vendors.some((v) => v.id === saved) ? saved : fallback;
   });
+  const databaseRef = useRef<AppDatabase>(database);
 
   useEffect(() => {
+    databaseRef.current = database;
     saveDatabase(database);
   }, [database]);
 
@@ -47,12 +49,16 @@ export function useVendorDatabase() {
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === DATABASE_STORAGE_KEY) {
         const nextDb = loadDatabase();
+        databaseRef.current = nextDb;
         setDatabase(nextDb);
         setActiveVendorId((prevId) =>
           nextDb.vendors.some((v) => v.id === prevId) ? prevId : (nextDb.vendors[0]?.id ?? ''),
         );
       } else if (event.key === ACTIVE_VENDOR_STORAGE_KEY && event.newValue) {
-        setActiveVendorId(event.newValue);
+        const nextId = event.newValue;
+        if (databaseRef.current.vendors.some((v) => v.id === nextId)) {
+          setActiveVendorId(nextId);
+        }
       }
     };
 

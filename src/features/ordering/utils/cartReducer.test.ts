@@ -138,4 +138,29 @@ describe('cartReducer', () => {
     expect(historyReconciled).toHaveLength(1);
     expect(historyReconciled[0]?.name).toBe('特選香菇');
   });
+
+  it('菜單無變動時 RECONCILE_DB 應回傳原 state 參照，step 調大時自動 clamp 數量下限', () => {
+    const initial = cartReducer(
+      {},
+      { type: 'ADD_ITEM', vendorId: 'v-mushroom', menuItem: seaSpaghettiItem },
+    );
+    expect(initial['v-mushroom']?.[0]?.quantity).toBe(0.5);
+
+    const sameDb: AppDatabase = { version: 1, vendors: [sampleVendor] };
+    const unchanged = cartReducer(initial, { type: 'RECONCILE_DB', database: sameDb });
+    expect(unchanged).toBe(initial);
+
+    const largerStepDb: AppDatabase = {
+      version: 1,
+      vendors: [
+        {
+          ...sampleVendor,
+          items: [mushroomItem, { ...seaSpaghettiItem, step: 1 }],
+        },
+      ],
+    };
+    const clamped = cartReducer(initial, { type: 'RECONCILE_DB', database: largerStepDb });
+    expect(clamped['v-mushroom']?.[0]?.step).toBe(1);
+    expect(clamped['v-mushroom']?.[0]?.quantity).toBe(1);
+  });
 });

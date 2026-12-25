@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { VENDOR_EMOJI_OPTIONS, VENDOR_THEMES } from '../../../shared/data/defaultVendors';
 import type { ThemeColor, Vendor } from '../../../shared/types/order';
+import { moveArrayItem } from '../../../shared/utils/array';
 import { createId } from '../../../shared/utils/id';
 
 interface VendorDraft {
@@ -97,14 +98,10 @@ export function VendorManager({
 
   const handleMoveVendor = (vendorId: string, direction: -1 | 1) => {
     const index = vendors.findIndex((v) => v.id === vendorId);
-    const targetIndex = index + direction;
-    if (index === -1 || targetIndex < 0 || targetIndex >= vendors.length) return;
-
-    const nextVendors = [...vendors];
-    const [moved] = nextVendors.splice(index, 1);
-    if (!moved) return;
-    nextVendors.splice(targetIndex, 0, moved);
-    onSaveVendors(nextVendors);
+    const nextVendors = moveArrayItem(vendors, index, direction);
+    if (nextVendors !== vendors) {
+      onSaveVendors(nextVendors);
+    }
   };
 
   return (
@@ -197,14 +194,23 @@ export function VendorManager({
       </div>
 
       {vendorDraft && (
-        <div className="mt-4 space-y-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 p-3.5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSaveVendor();
+          }}
+          className="mt-4 space-y-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 p-3.5"
+        >
           <h4 className="text-lg font-extrabold text-slate-950">
             {vendorDraft.id ? '編輯廠商資料' : '新增廠商'}
           </h4>
 
           <div>
-            <label className="block text-base font-bold text-slate-900">廠商名稱</label>
+            <label htmlFor="vendor-name-input" className="block text-base font-bold text-slate-900">
+              廠商名稱
+            </label>
             <input
+              id="vendor-name-input"
               type="text"
               value={vendorDraft.name}
               onChange={(e) => setVendorDraft({ ...vendorDraft, name: e.target.value })}
@@ -214,7 +220,7 @@ export function VendorManager({
           </div>
 
           <div>
-            <label className="block text-base font-bold text-slate-900">圖示</label>
+            <p className="block text-base font-bold text-slate-900">圖示</p>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {VENDOR_EMOJI_OPTIONS.map((emoji) => (
                 <button
@@ -234,7 +240,7 @@ export function VendorManager({
           </div>
 
           <div>
-            <label className="block text-base font-bold text-slate-900">識別色</label>
+            <p className="block text-base font-bold text-slate-900">識別色</p>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               {THEME_COLOR_KEYS.map((colorKey) => {
                 const t = VENDOR_THEMES[colorKey];
@@ -264,8 +270,14 @@ export function VendorManager({
             </summary>
             <div className="mt-3 space-y-3">
               <div>
-                <label className="block text-sm font-bold text-slate-800">開頭文字（選填）</label>
+                <label
+                  htmlFor="vendor-header-template-input"
+                  className="block text-sm font-bold text-slate-800"
+                >
+                  開頭文字（選填）
+                </label>
                 <input
+                  id="vendor-header-template-input"
                   type="text"
                   value={vendorDraft.headerTemplate}
                   onChange={(e) =>
@@ -276,8 +288,14 @@ export function VendorManager({
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-slate-800">結尾文字（選填）</label>
+                <label
+                  htmlFor="vendor-footer-template-input"
+                  className="block text-sm font-bold text-slate-800"
+                >
+                  結尾文字（選填）
+                </label>
                 <input
+                  id="vendor-footer-template-input"
                   type="text"
                   value={vendorDraft.footerTemplate}
                   onChange={(e) =>
@@ -308,15 +326,14 @@ export function VendorManager({
               取消
             </button>
             <button
-              type="button"
-              onClick={handleSaveVendor}
+              type="submit"
               className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 text-base font-bold text-white hover:bg-emerald-800"
             >
               <Save className="h-5 w-5" />
               <span>儲存廠商</span>
             </button>
           </div>
-        </div>
+        </form>
       )}
     </section>
   );

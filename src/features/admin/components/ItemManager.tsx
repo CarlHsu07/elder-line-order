@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { COMMON_STEPS, COMMON_UNITS } from '../../../shared/data/defaultVendors';
 import type { MenuItem, Vendor } from '../../../shared/types/order';
+import { moveArrayItem } from '../../../shared/utils/array';
 import { createId } from '../../../shared/utils/id';
 import { formatQuantityWithUnit, formatStepText } from '../../ordering/utils/messageFormatter';
 
@@ -50,14 +51,10 @@ export function ItemManager({
 
   const handleMoveItem = (itemId: string, direction: -1 | 1) => {
     const index = vendor.items.findIndex((i) => i.id === itemId);
-    const targetIndex = index + direction;
-    if (index === -1 || targetIndex < 0 || targetIndex >= vendor.items.length) return;
-
-    const nextItems = [...vendor.items];
-    const [moved] = nextItems.splice(index, 1);
-    if (!moved) return;
-    nextItems.splice(targetIndex, 0, moved);
-    onUpdateVendorItems(vendor.id, nextItems);
+    const nextItems = moveArrayItem(vendor.items, index, direction);
+    if (nextItems !== vendor.items) {
+      onUpdateVendorItems(vendor.id, nextItems);
+    }
   };
 
   const handleSaveItem = () => {
@@ -127,14 +124,24 @@ export function ItemManager({
       </div>
 
       {itemDraft && (
-        <div className="mt-4 space-y-4 rounded-2xl border-2 border-blue-600 bg-blue-50/70 p-3.5">
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSaveItem();
+          }}
+          className="mt-4 space-y-4 rounded-2xl border-2 border-blue-600 bg-blue-50/70 p-3.5"
+        >
           <h4 className="text-lg font-extrabold text-slate-950">
             {itemDraft.id ? '編輯品項' : '新增品項'}
           </h4>
 
           <div>
-            <label className="block text-base font-bold text-slate-900">品項名稱</label>
+            <label htmlFor="item-name-input" className="block text-base font-bold text-slate-900">
+              品項名稱
+            </label>
             <input
+              id="item-name-input"
               type="text"
               value={itemDraft.name}
               onChange={(e) => setItemDraft({ ...itemDraft, name: e.target.value })}
@@ -144,7 +151,9 @@ export function ItemManager({
           </div>
 
           <div>
-            <label className="block text-base font-bold text-slate-900">單位</label>
+            <label htmlFor="item-unit-input" className="block text-base font-bold text-slate-900">
+              單位
+            </label>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {COMMON_UNITS.map((unit) => (
                 <button
@@ -162,6 +171,7 @@ export function ItemManager({
               ))}
             </div>
             <input
+              id="item-unit-input"
               type="text"
               value={itemDraft.defaultUnit}
               onChange={(e) => setItemDraft({ ...itemDraft, defaultUnit: e.target.value })}
@@ -171,7 +181,7 @@ export function ItemManager({
           </div>
 
           <div>
-            <label className="block text-base font-bold text-slate-900">
+            <label htmlFor="item-step-input" className="block text-base font-bold text-slate-900">
               跳動單位（每按一次加減多少）
             </label>
             <div className="mt-1.5 flex flex-wrap gap-2">
@@ -191,8 +201,9 @@ export function ItemManager({
               ))}
             </div>
             <input
+              id="item-step-input"
               type="number"
-              step="0.5"
+              step="any"
               min="0.1"
               value={itemDraft.stepInput}
               onChange={(e) => setItemDraft({ ...itemDraft, stepInput: e.target.value })}
@@ -207,10 +218,11 @@ export function ItemManager({
           </div>
 
           <div>
-            <label className="block text-base font-bold text-slate-900">
+            <label htmlFor="item-tags-input" className="block text-base font-bold text-slate-900">
               快捷備註（選填，用頓號或逗號分隔）
             </label>
             <input
+              id="item-tags-input"
               type="text"
               value={itemDraft.quickTagsInput}
               onChange={(e) => setItemDraft({ ...itemDraft, quickTagsInput: e.target.value })}
@@ -237,15 +249,14 @@ export function ItemManager({
               取消
             </button>
             <button
-              type="button"
-              onClick={handleSaveItem}
+              type="submit"
               className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-blue-700 text-base font-bold text-white hover:bg-blue-800"
             >
               <Save className="h-5 w-5" />
               <span>儲存品項</span>
             </button>
           </div>
-        </div>
+        </form>
       )}
 
       <div className="mt-3 space-y-2.5">

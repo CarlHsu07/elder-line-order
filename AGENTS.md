@@ -17,7 +17,7 @@
 - **資料不寫死與靜態色票**：所有廠商與品項由 `AppDatabase` 動態驅動；`themeColor` 僅能透過 `VENDOR_THEMES` 靜態映射。
 
 ## 3. 適老化與防跑版 UI/UX 規範
-- **3 段可調介面大小**：透過 `index.html` 同步預讀與 `html[data-ui-scale]` 切換 `sm (14px)`、`md (16px 預設)`、`lg (18px)`，搭配 `viewport-fit=cover` 確保 iPhone 安全區正常生效且 `360px` 窄螢幕零水平溢出。
+- **3 段可調介面大小**：透過 `index.html` 同步預讀與 `html[data-ui-scale]` 切換 `sm (14px)`、`md (16px 預設)`、`lg (18px)`，搭配 `viewport-fit=cover` 確保 Android 系統導覽列安全區生效且 `360px` 窄螢幕零水平溢出。
 - **防誤刪數量機制（方案 A）**：購物車 `[-]` 鈕最低只減至該品項 `step` 即停用；移除品項一律透過獨立紅色「刪除」按鈕，刪除後提供 5 秒可點擊「復原」的 Toast。
 - **照上次再訂**：點擊「傳送到 LINE」或「複製文字」時自動記錄該廠商歷史清單，於購物車空時提供一鍵帶入（自動對齊最新菜單）。
 - **防誤觸維護入口**：維護後台入口置於頁底低調區，並須經過 `AdminGuardModal`（預設長按 2 秒進度條解鎖，或選配 4 位數 PIN 鎖）。

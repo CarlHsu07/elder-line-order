@@ -104,7 +104,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 /**
  * 資料庫版本遷移與相容性正規化管線：
  * - 為舊版缺少 step 的品項自動補上預設值 1
- * - 補齊選填欄位預設值，確保後續 version 升級有統一入口
+ * - 確保後續 version 升級有統一入口（其他選填預設值由 Valibot Schema 處理）
  */
 export function migrateDatabase(raw: unknown): unknown {
   if (!isPlainRecord(raw)) {
@@ -118,24 +118,12 @@ export function migrateDatabase(raw: unknown): unknown {
         const migratedItems = Array.isArray(vendor.items)
           ? vendor.items.map((item) => {
               if (!isPlainRecord(item)) return item;
-              return {
-                ...item,
-                step: item.step === undefined ? 1 : item.step,
-              };
+              return item.step === undefined ? { ...item, step: 1 } : item;
             })
           : vendor.items;
 
         return {
           ...vendor,
-          icon:
-            typeof vendor.icon === 'string' && vendor.icon.trim().length > 0
-              ? vendor.icon.trim()
-              : vendor.icon === undefined ||
-                  (typeof vendor.icon === 'string' && vendor.icon.trim().length === 0)
-                ? '🏪'
-                : vendor.icon,
-          headerTemplate: vendor.headerTemplate === undefined ? '' : vendor.headerTemplate,
-          footerTemplate: vendor.footerTemplate === undefined ? '' : vendor.footerTemplate,
           items: migratedItems,
         };
       })
@@ -213,6 +201,28 @@ export function validateDatabase(raw: unknown): ValidationResult<AppDatabase> {
       ok: false,
       error: formatDatabaseIssue(parsed.issues, migrated),
     };
+  }
+
+  const vendorIds = new Set<string>();
+  for (const vendor of parsed.output.vendors) {
+    if (vendorIds.has(vendor.id)) {
+      return {
+        ok: false,
+        error: `廠商「${vendor.name}」的識別碼 (${vendor.id}) 重複，請確認設定檔`,
+      };
+    }
+    vendorIds.add(vendor.id);
+
+    const itemIds = new Set<string>();
+    for (const item of vendor.items) {
+      if (itemIds.has(item.id)) {
+        return {
+          ok: false,
+          error: `廠商「${vendor.name}」內有重複的品項識別碼 (${item.id})，請確認設定檔`,
+        };
+      }
+      itemIds.add(item.id);
+    }
   }
 
   const cleanDatabase: AppDatabase = {

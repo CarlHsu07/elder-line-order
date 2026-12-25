@@ -69,8 +69,14 @@ export function LinePreviewBar({
     onOrderDispatched();
     const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
     window.open(lineUrl, '_blank', 'noopener,noreferrer');
-    void copyTextSafely(message);
-    onNotify('✅ 已複製並準備開啟 LINE', 'success');
+    onNotify('正在開啟 LINE...', 'success');
+    void copyTextSafely(message).then((copied) => {
+      if (copied) {
+        onNotify('✅ 已複製並準備開啟 LINE', 'success');
+      } else {
+        onNotify('已開啟 LINE（若未自動填入，請點「複製文字」貼上）', 'error');
+      }
+    });
   };
 
   return (

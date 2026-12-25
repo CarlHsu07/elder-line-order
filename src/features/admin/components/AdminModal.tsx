@@ -46,6 +46,7 @@ export function AdminModal({
   const [selectedVendorId, setSelectedVendorId] = useState<string>(
     initialVendorId ?? database.vendors[0]?.id ?? '',
   );
+  const [vendorResetKey, setVendorResetKey] = useState(0);
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
 
   if (!open) return null;
@@ -93,6 +94,7 @@ export function AdminModal({
       const nextVendors = database.vendors.filter((v) => v.id !== confirmState.vendorId);
       onUpdateDatabase({ ...database, vendors: nextVendors });
       setSelectedVendorId(nextVendors[0]?.id ?? '');
+      setVendorResetKey((k) => k + 1);
       onNotify(`已刪除廠商「${confirmState.vendorName}」`, 'success');
     } else if (confirmState.kind === 'deleteItem') {
       const nextVendors = database.vendors.map((v) =>
@@ -104,6 +106,8 @@ export function AdminModal({
       onNotify(`已刪除品項「${confirmState.itemName}」`, 'success');
     } else if (confirmState.kind === 'resetDefaults') {
       onResetDefaults();
+      setSelectedVendorId('');
+      setVendorResetKey((k) => k + 1);
     }
 
     setConfirmState(null);
@@ -140,6 +144,7 @@ export function AdminModal({
       <div className="flex-1 overflow-y-auto px-3.5 py-4">
         <div className="mx-auto max-w-lg space-y-5 pb-10">
           <VendorManager
+            key={vendorResetKey}
             vendors={database.vendors}
             selectedVendorId={activeEditVendor?.id ?? ''}
             onSelectVendor={setSelectedVendorId}
@@ -182,6 +187,7 @@ export function AdminModal({
             onImportSuccess={(nextDb) => {
               onUpdateDatabase(nextDb);
               setSelectedVendorId(nextDb.vendors[0]?.id ?? '');
+              setVendorResetKey((k) => k + 1);
             }}
             onRequestReset={() => setConfirmState({ kind: 'resetDefaults' })}
             onNotify={onNotify}
