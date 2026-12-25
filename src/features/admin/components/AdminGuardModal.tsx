@@ -21,7 +21,8 @@ export function AdminGuardModal({
   onResetPin,
   onCancel,
 }: AdminGuardModalProps) {
-  useModalA11y(open, onCancel);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalA11y(open, onCancel, dialogRef);
 
   const [holdProgress, setHoldProgress] = useState(0);
   const [holdHint, setHoldHint] = useState<string | null>(null);
@@ -130,7 +131,9 @@ export function AdminGuardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs outline-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-guard-title"

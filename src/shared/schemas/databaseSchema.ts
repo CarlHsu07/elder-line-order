@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import type { AppDatabase, OrderItem } from '../types/order';
+import type { AppDatabase, OrderItem, OrderRecord } from '../types/order';
 
 export type ValidationResult<T> =
   | { ok: true; data: T }
@@ -283,4 +283,33 @@ export function parseOrderItemsMap(raw: unknown): Record<string, OrderItem[]> {
     }
   }
   return cleanMap;
+}
+
+const OrderChannelSchema = v.picklist(['line', 'copy']);
+
+export const OrderRecordSchema = v.object({
+  id: v.pipe(v.string(), v.minLength(1)),
+  vendorId: v.pipe(v.string(), v.minLength(1)),
+  vendorName: v.pipe(v.string(), v.minLength(1)),
+  vendorIcon: v.optional(v.string()),
+  sentAt: v.pipe(v.string(), v.minLength(1)),
+  dateKey: v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}$/)),
+  message: v.pipe(v.string(), v.minLength(1)),
+  items: v.pipe(v.array(OrderItemSchema), v.minLength(1)),
+  channel: OrderChannelSchema,
+});
+
+export function parseOrderHistory(raw: unknown): OrderRecord[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const validRecords: OrderRecord[] = [];
+  for (const entry of raw) {
+    const result = v.safeParse(OrderRecordSchema, entry);
+    if (result.success) {
+      validRecords.push(result.output);
+    }
+  }
+  return validRecords;
 }

@@ -1,22 +1,27 @@
-import { Lock } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Lock } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { LinePreviewBar } from './features/ordering/components/LinePreviewBar';
 import { MenuGrid } from './features/ordering/components/MenuGrid';
 import { OrderCart } from './features/ordering/components/OrderCart';
 import { VendorTabs } from './features/ordering/components/VendorTabs';
 import { useOrderCarts } from './features/ordering/hooks/useOrderCarts';
+import { useOrderHistory } from './features/ordering/hooks/useOrderHistory';
 import { ConfirmModal } from './shared/components/ConfirmModal';
 import { ToastBanner } from './shared/components/ToastBanner';
 import { VENDOR_THEMES } from './shared/data/defaultVendors';
 import { useAppPreferences } from './shared/hooks/useAppPreferences';
 import { useToast } from './shared/hooks/useToast';
 import { useVendorDatabase } from './shared/hooks/useVendorDatabase';
-import type { AppDatabase, UiScale } from './shared/types/order';
+import type { AppDatabase, OrderChannel, OrderRecord, UiScale } from './shared/types/order';
+import { formatShortTime } from './shared/utils/date';
 
 const AdminGuardModal = lazy(
   () => import('./features/admin/components/AdminGuardModal'),
 );
 const AdminModal = lazy(() => import('./features/admin/components/AdminModal'));
+const OrderHistoryModal = lazy(
+  () => import('./features/ordering/components/OrderHistoryModal'),
+);
 
 const SCALE_OPTIONS: { value: UiScale; label: string }[] = [
   { value: 'sm', label: '精巧' },
@@ -62,6 +67,7 @@ export function App() {
     clearActiveCart,
     recordLastOrder,
     restoreLastOrder,
+    loadVendorItems,
     reconcileWithDatabase,
     resetAllCarts,
   } = useOrderCarts({
@@ -70,7 +76,19 @@ export function App() {
     dismissToast,
   });
 
+  const {
+    orderHistory,
+    todayDateKey,
+    todayLatestByVendor,
+    sentTodayVendorIds,
+    todayCount,
+    addOrderRecord,
+    deleteOrderRecord,
+    clearOrderHistory,
+  } = useOrderHistory();
+
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [guardOpen, setGuardOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
@@ -88,6 +106,36 @@ export function App() {
     showToast('已還原為預設廠商與菜單', 'success');
   }, [resetAllCarts, resetToDefaultDatabase, showToast]);
 
+  const handleOrderDispatched = useCallback(
+    (channel: OrderChannel, message: string) => {
+      recordLastOrder();
+      addOrderRecord({
+        vendor: activeVendor,
+        items: activeCart,
+        message,
+        channel,
+      });
+    },
+    [activeCart, activeVendor, addOrderRecord, recordLastOrder],
+  );
+
+  const handleReorderFromHistory = useCallback(
+    (record: OrderRecord) => {
+      const targetVendor = vendors.find((v) => v.id === record.vendorId);
+      if (!targetVendor) {
+        showToast(`廠商「${record.vendorName}」已不存在`, 'error');
+        return;
+      }
+      setActiveVendorId(targetVendor.id);
+      const loadedCount = loadVendorItems(targetVendor, record.items);
+      if (loadedCount > 0) {
+        setHistoryOpen(false);
+      }
+    },
+    [loadVendorItems, setActiveVendorId, showToast, vendors],
+  );
+
+  const activeTodayRecord = todayLatestByVendor.get(activeVendor.id);
   const theme = VENDOR_THEMES[activeVendor.themeColor] ?? VENDOR_THEMES.emerald;
 
   useEffect(() => {
@@ -170,10 +218,32 @@ export function App() {
           vendors={vendors}
           activeVendorId={activeVendorId}
           carts={carts}
+          sentTodayVendorIds={sentTodayVendorIds}
           onSelectVendor={setActiveVendorId}
         />
 
-        {/* 主操作區：品項點選區 + 已選清單 + 頁底低調維護入口 */}
+        {/* 今日已訂提醒橫幅（僅在當前廠商今日已送出時顯示） */}
+        {activeTodayRecord && (
+          <div className="border-b border-emerald-200 bg-emerald-50 px-3.5 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-1.5 text-sm font-extrabold text-emerald-950">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <span className="truncate">
+                  今日已訂（{formatShortTime(activeTodayRecord.sentAt)}）
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(true)}
+                className="min-h-[36px] shrink-0 rounded-xl border border-emerald-300 bg-white px-3 text-sm font-extrabold text-emerald-900 transition hover:bg-emerald-100 active:bg-emerald-200 whitespace-nowrap"
+              >
+                查看紀錄
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 主操作區：品項點選區 + 已選清單 + 訂貨紀錄 + 頁底低調維護入口 */}
         <main className="flex-1">
           <MenuGrid
             vendor={activeVendor}
@@ -192,6 +262,27 @@ export function App() {
             onRestoreLastOrder={restoreLastOrder}
           />
 
+          {/* 訂貨紀錄按鈕（方便核對送菜與重訂） */}
+          <div className="px-3.5 pt-1 pb-2">
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              className="flex min-h-[50px] w-full items-center justify-between gap-2 rounded-2xl border-2 border-slate-300 bg-white px-4 py-2.5 text-left transition hover:bg-slate-100 active:bg-slate-200"
+            >
+              <span className="flex min-w-0 items-center gap-2 text-lg font-extrabold text-slate-900">
+                <ClipboardList className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+                <span className="truncate">訂貨紀錄</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-extrabold text-slate-800 whitespace-nowrap">
+                {todayCount > 0
+                  ? `今日 ${todayCount} 筆・共 ${orderHistory.length} 筆`
+                  : orderHistory.length > 0
+                    ? `共 ${orderHistory.length} 筆`
+                    : '尚無紀錄'}
+              </span>
+            </button>
+          </div>
+
           {/* 低調防誤觸維護入口（移離頂部視覺熱區） */}
           <div className="px-4 pt-2 pb-6 text-center">
             <button
@@ -209,7 +300,8 @@ export function App() {
         <LinePreviewBar
           vendor={activeVendor}
           cartItems={activeCart}
-          onOrderDispatched={recordLastOrder}
+          onOrderDispatched={handleOrderDispatched}
+          onQuickClear={clearActiveCart}
           onNotify={showToast}
         />
 
@@ -227,6 +319,28 @@ export function App() {
           }}
           onCancel={() => setClearConfirmOpen(false)}
         />
+
+        {/* 延遲載入：訂貨紀錄彈窗 */}
+        {historyOpen && (
+          <Suspense fallback={<ModalLoadingFallback />}>
+            <OrderHistoryModal
+              open={historyOpen}
+              records={orderHistory}
+              todayDateKey={todayDateKey}
+              vendors={vendors}
+              onClose={() => setHistoryOpen(false)}
+              onReorder={handleReorderFromHistory}
+              onDeleteRecord={(recordId) => {
+                deleteOrderRecord(recordId);
+                showToast('已刪除該筆訂貨紀錄', 'success');
+              }}
+              onClearAll={() => {
+                clearOrderHistory();
+                showToast('已清空全部訂貨紀錄', 'success');
+              }}
+            />
+          </Suspense>
+        )}
 
         {/* 延遲載入：維護入口防誤觸保護彈窗 */}
         {guardOpen && (

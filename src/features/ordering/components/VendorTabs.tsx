@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { VENDOR_THEMES } from '../../../shared/data/defaultVendors';
 import type { OrderItem, Vendor } from '../../../shared/types/order';
 
@@ -5,6 +6,7 @@ interface VendorTabsProps {
   vendors: Vendor[];
   activeVendorId: string;
   carts: Record<string, OrderItem[]>;
+  sentTodayVendorIds: ReadonlySet<string>;
   onSelectVendor: (vendorId: string) => void;
 }
 
@@ -12,6 +14,7 @@ export function VendorTabs({
   vendors,
   activeVendorId,
   carts,
+  sentTodayVendorIds,
   onSelectVendor,
 }: VendorTabsProps) {
   return (
@@ -21,6 +24,7 @@ export function VendorTabs({
           const isActive = vendor.id === activeVendorId;
           const theme = VENDOR_THEMES[vendor.themeColor] ?? VENDOR_THEMES.emerald;
           const count = carts[vendor.id]?.length ?? 0;
+          const sentToday = sentTodayVendorIds.has(vendor.id);
 
           return (
             <button
@@ -38,6 +42,19 @@ export function VendorTabs({
                 {vendor.icon || '🏪'}
               </span>
               <span className="whitespace-nowrap">{vendor.name}</span>
+              {sentToday && (
+                <span
+                  aria-label="今日已訂"
+                  className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-extrabold whitespace-nowrap ${
+                    isActive
+                      ? 'bg-white text-emerald-800'
+                      : 'border border-emerald-300 bg-emerald-100 text-emerald-900'
+                  }`}
+                >
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>已訂</span>
+                </span>
+              )}
               {count > 0 && (
                 <span
                   className={`ml-0.5 inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full px-1.5 text-sm font-extrabold ${

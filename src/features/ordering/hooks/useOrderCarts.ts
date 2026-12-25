@@ -30,13 +30,23 @@ export function useOrderCarts({
   const [carts, dispatch] = useReducer(cartReducer, undefined, () => loadCarts());
   const [lastOrders, setLastOrders] = useState<CartsState>(() => loadLastOrders());
   const cartsRef = useRef<CartsState>(carts);
+  const lastHydratedCartsRef = useRef<CartsState | null>(null);
+  const lastHydratedLastOrdersRef = useRef<CartsState | null>(null);
 
   useEffect(() => {
     cartsRef.current = carts;
+    if (lastHydratedCartsRef.current === carts) {
+      lastHydratedCartsRef.current = null;
+      return;
+    }
     saveCarts(carts);
   }, [carts]);
 
   useEffect(() => {
+    if (lastHydratedLastOrdersRef.current === lastOrders) {
+      lastHydratedLastOrdersRef.current = null;
+      return;
+    }
     saveLastOrders(lastOrders);
   }, [lastOrders]);
 
@@ -45,9 +55,13 @@ export function useOrderCarts({
 
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === CARTS_STORAGE_KEY) {
-        dispatch({ type: 'HYDRATE', carts: loadCarts() });
+        const nextCarts = loadCarts();
+        lastHydratedCartsRef.current = nextCarts;
+        dispatch({ type: 'HYDRATE', carts: nextCarts });
       } else if (event.key === LAST_ORDERS_STORAGE_KEY) {
-        setLastOrders(loadLastOrders());
+        const nextLastOrders = loadLastOrders();
+        lastHydratedLastOrdersRef.current = nextLastOrders;
+        setLastOrders(nextLastOrders);
       }
     };
 
@@ -141,6 +155,32 @@ export function useOrderCarts({
     showToast(`已帶入上次訂購的 ${activeLastOrder.length} 項`, 'success');
   }, [activeLastOrder, activeVendor.id, showToast]);
 
+  const loadVendorItems = useCallback(
+    (vendor: Vendor, items: OrderItem[]): number => {
+      const reconciled = reconcileOrderItemsWithVendor(items, vendor);
+      if (reconciled.length === 0) {
+        showToast(`「${vendor.name}」這筆紀錄的品項皆已從菜單中移除`, 'error');
+        return 0;
+      }
+
+      dispatch({
+        type: 'LOAD_ITEMS',
+        vendorId: vendor.id,
+        items: reconciled,
+      });
+
+      const skippedCount = items.length - reconciled.length;
+      showToast(
+        skippedCount > 0
+          ? `已帶入「${vendor.name}」的 ${reconciled.length} 項（略過 ${skippedCount} 項已移除品項）`
+          : `已帶入「${vendor.name}」的 ${reconciled.length} 項`,
+        'success',
+      );
+      return reconciled.length;
+    },
+    [showToast],
+  );
+
   const reconcileWithDatabase = useCallback((database: AppDatabase) => {
     dispatch({ type: 'RECONCILE_DB', database });
     setLastOrders((prev) => reconcileCartsWithDatabase(prev, database));
@@ -162,6 +202,7 @@ export function useOrderCarts({
     clearActiveCart,
     recordLastOrder,
     restoreLastOrder,
+    loadVendorItems,
     reconcileWithDatabase,
     resetAllCarts,
   };

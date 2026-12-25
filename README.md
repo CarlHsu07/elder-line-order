@@ -12,14 +12,14 @@
   海茸半斤
   ```
 - **防誤刪與單品一鍵刪除（方案 A）**：減量按鈕至最小單位即自動停用防誤刪，每張卡片右上提供獨立「刪除」按鈕，刪除後 5 秒內可一鍵「復原」。
-- **照上次再訂**：送出 LINE 或複製後自動記住該廠商上次清單，下次空清單時可一鍵帶入並微調。
-- **三段介面大小調整**：頂部 `Aa` 可即時切換「精巧 / 標準 / 大字」，無閃爍預載並適配 360px 窄手機與 iPhone 底部安全區。
-- **低調防誤觸維護入口**：頁底設有低調維護入口，須長按 2 秒或輸入選配 4 位數家屬 PIN 碼方可進入。
+- **今日已訂標記與訂貨紀錄**：送出 LINE 或複製後自動於廠商分頁加上「✓ 已訂」標記與送出時間（跨日自動重置），並保留最近 30 筆訂貨紀錄方便核對送菜或一鍵「再訂這組」；送出後亦提供 5 秒一鍵「清空此家」提示與「照上次再訂」快捷按鈕。
+- **三段介面大小調整**：頂部 `Aa` 可即時切換「精巧 / 標準 / 大字」，無閃爍預載並適配 360px 窄螢幕與 Android 系統導覽列安全區。
+- **低調防誤觸維護入口**：頁底設有低調維護入口，須長按 2 秒或輸入選配 4 位數家屬 PIN 碼方可進入；匯入設定檔前亦有二次確認防誤覆蓋。
 - **支援離線 PWA**：內建 Service Worker 自動快取，在菜市場訊號微弱處也能秒開使用；支援 `.json` 設定檔備份與還原。
 
 ## 程式架構（v3 Modern Feature-based）
-- `src/shared/`：Valibot 宣告式資料驗證與版本遷移（`schemas/databaseSchema.ts`）、`storage.ts`、`ErrorBoundary`、`ConfirmModal`、`useToast`、`useAppPreferences`、`useVendorDatabase`、`useModalA11y`
-- `src/features/ordering/`：純函式 `cartReducer.ts`、`useOrderCarts.ts`、`messageFormatter.ts` 與訂菜介面元件
+- `src/shared/`：Valibot 宣告式資料驗證與版本遷移（`schemas/databaseSchema.ts`）、`storage.ts`、`date.ts`、`ErrorBoundary`、`ConfirmModal`、`useToast`、`useAppPreferences`、`useVendorDatabase`、`useModalA11y`
+- `src/features/ordering/`：純函式 `cartReducer.ts`、`useOrderCarts.ts`、`useOrderHistory.ts`、`messageFormatter.ts` 與訂菜介面元件（含延遲載入的 `OrderHistoryModal`）
 - `src/features/admin/`：以 `React.lazy` 按需載入的家屬維護後台（拆分 `VendorManager`、`ItemManager`、`PreferencesSection`、`BackupSection`）
 
 ## 本機開發與驗證指令

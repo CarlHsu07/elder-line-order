@@ -6,12 +6,16 @@ import {
   loadCarts,
   loadDatabase,
   loadLastOrders,
+  loadOrderHistory,
   loadUiScale,
+  MAX_ORDER_HISTORY,
+  ORDER_HISTORY_STORAGE_KEY,
   parseAndValidateDatabaseJson,
   saveAdminPin,
   saveCarts,
   saveDatabase,
   saveLastOrders,
+  saveOrderHistory,
   saveUiScale,
   UI_SCALE_STORAGE_KEY,
 } from './storage';
@@ -223,5 +227,49 @@ describe('storage & Valibot Schema 匯入驗證', () => {
     if (!dupItem.ok) {
       expect(dupItem.error).toContain('重複');
     }
+  });
+
+  it('能正確保存、過濾與限制訂貨紀錄（最多 30 筆）', () => {
+    expect(loadOrderHistory()).toEqual([]);
+
+    const sampleRecords = Array.from({ length: MAX_ORDER_HISTORY + 5 }, (_, idx) => ({
+      id: `order-${idx}`,
+      vendorId: 'vendor-mushroom',
+      vendorName: '山珍香菇行',
+      vendorIcon: '🍄',
+      sentAt: new Date(2026, 11, 25, 8, idx).toISOString(),
+      dateKey: '2026-12-25',
+      message: `香菇${idx + 1}斤`,
+      items: [
+        {
+          menuItemId: 'm-shiitake',
+          name: '香菇',
+          unit: '斤',
+          step: 1,
+          quantity: idx + 1,
+          selectedTags: [],
+        },
+      ],
+      channel: idx % 2 === 0 ? ('line' as const) : ('copy' as const),
+    }));
+
+    saveOrderHistory(sampleRecords);
+    const loaded = loadOrderHistory();
+    expect(loaded).toHaveLength(MAX_ORDER_HISTORY);
+    expect(loaded[0]?.id).toBe('order-0');
+    expect(loaded[MAX_ORDER_HISTORY - 1]?.id).toBe(`order-${MAX_ORDER_HISTORY - 1}`);
+
+    // 混入損毀或格式錯誤的紀錄時應安全過濾
+    window.localStorage.setItem(
+      ORDER_HISTORY_STORAGE_KEY,
+      JSON.stringify([
+        sampleRecords[0],
+        { id: 'bad-1', vendorId: 'v1', dateKey: 'not-a-date', items: [] },
+        null,
+      ]),
+    );
+    const filtered = loadOrderHistory();
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0]?.id).toBe('order-0');
   });
 });

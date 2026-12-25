@@ -1,13 +1,15 @@
 import { ChevronDown, ChevronUp, Copy, Send } from 'lucide-react';
 import { useState } from 'react';
-import type { OrderItem, Vendor } from '../../../shared/types/order';
+import type { ToastOptions } from '../../../shared/hooks/useToast';
+import type { OrderChannel, OrderItem, Vendor } from '../../../shared/types/order';
 import { formatOrderMessage } from '../utils/messageFormatter';
 
 interface LinePreviewBarProps {
   vendor: Vendor;
   cartItems: OrderItem[];
-  onOrderDispatched: () => void;
-  onNotify: (text: string, type?: 'success' | 'error') => void;
+  onOrderDispatched: (channel: OrderChannel, message: string) => void;
+  onQuickClear: () => void;
+  onNotify: (text: string, type?: 'success' | 'error', options?: ToastOptions) => void;
 }
 
 async function copyTextSafely(text: string): Promise<boolean> {
@@ -46,6 +48,7 @@ export function LinePreviewBar({
   vendor,
   cartItems,
   onOrderDispatched,
+  onQuickClear,
   onNotify,
 }: LinePreviewBarProps) {
   const [expanded, setExpanded] = useState(false);
@@ -53,12 +56,18 @@ export function LinePreviewBar({
   const hasItems = cartItems.length > 0;
   const compactSummary = message.replace(/\n+/g, '、');
 
+  const quickClearToastOptions: ToastOptions = {
+    durationMs: 5000,
+    actionLabel: '清空此家',
+    onAction: onQuickClear,
+  };
+
   const handleCopyOnly = async () => {
     if (!hasItems) return;
-    onOrderDispatched();
+    onOrderDispatched('copy', message);
     const copied = await copyTextSafely(message);
     if (copied) {
-      onNotify('✅ 已複製！請打開 LINE 貼上', 'success');
+      onNotify('✅ 已複製並記錄！請打開 LINE 貼上', 'success', quickClearToastOptions);
     } else {
       onNotify('複製失敗，請展開預覽長按手動複製', 'error');
     }
@@ -66,13 +75,13 @@ export function LinePreviewBar({
 
   const handleSendToLine = () => {
     if (!hasItems) return;
-    onOrderDispatched();
+    onOrderDispatched('line', message);
     const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
     window.open(lineUrl, '_blank', 'noopener,noreferrer');
-    onNotify('正在開啟 LINE...', 'success');
+    onNotify('正在開啟 LINE...', 'success', quickClearToastOptions);
     void copyTextSafely(message).then((copied) => {
       if (copied) {
-        onNotify('✅ 已複製並準備開啟 LINE', 'success');
+        onNotify('✅ 已記錄並準備開啟 LINE', 'success', quickClearToastOptions);
       } else {
         onNotify('已開啟 LINE（若未自動填入，請點「複製文字」貼上）', 'error');
       }

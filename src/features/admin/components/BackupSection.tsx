@@ -1,6 +1,7 @@
 import { Download, RotateCcw, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { AppDatabase } from '../../../shared/types/order';
+import { getLocalDateKey } from '../../../shared/utils/date';
 import {
   exportDatabaseToJson,
   parseAndValidateDatabaseJson,
@@ -8,14 +9,14 @@ import {
 
 interface BackupSectionProps {
   database: AppDatabase;
-  onImportSuccess: (nextDb: AppDatabase) => void;
+  onRequestImport: (nextDb: AppDatabase) => void;
   onRequestReset: () => void;
   onNotify: (text: string, type?: 'success' | 'error') => void;
 }
 
 export function BackupSection({
   database,
-  onImportSuccess,
+  onRequestImport,
   onRequestReset,
   onNotify,
 }: BackupSectionProps) {
@@ -26,11 +27,7 @@ export function BackupSection({
     const jsonString = exportDatabaseToJson(database);
     const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const dateStamp = `${year}-${month}-${day}`;
+    const dateStamp = getLocalDateKey();
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = `elder-line-order-menu-${dateStamp}.json`;
@@ -56,8 +53,7 @@ export function BackupSection({
         return;
       }
 
-      onImportSuccess(result.data);
-      onNotify('✅ 已成功匯入設定檔並更新菜單', 'success');
+      onRequestImport(result.data);
     } catch {
       const msg = '無法讀取所選檔案，請確認是否為有效的 .json 設定檔';
       setImportError(msg);

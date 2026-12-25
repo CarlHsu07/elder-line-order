@@ -1,17 +1,21 @@
 import { DEFAULT_DATABASE } from '../data/defaultVendors';
 import {
   parseAndValidateDatabaseJson,
+  parseOrderHistory,
   parseOrderItemsMap,
   validateDatabase,
 } from '../schemas/databaseSchema';
-import type { AppDatabase, OrderItem, UiScale } from '../types/order';
+import type { AppDatabase, OrderItem, OrderRecord, UiScale } from '../types/order';
 
 export const DATABASE_STORAGE_KEY = 'elder_line_order_db_v1';
 export const CARTS_STORAGE_KEY = 'elder_line_order_carts_v1';
 export const LAST_ORDERS_STORAGE_KEY = 'elder_line_order_last_orders_v1';
+export const ORDER_HISTORY_STORAGE_KEY = 'elder_line_order_history_v1';
 export const ACTIVE_VENDOR_STORAGE_KEY = 'elder_line_order_active_vendor_v1';
 export const UI_SCALE_STORAGE_KEY = 'elder_line_order_ui_scale_v1';
 export const ADMIN_PIN_STORAGE_KEY = 'elder_line_order_admin_pin_v1';
+
+export const MAX_ORDER_HISTORY = 30;
 
 export type { ValidationResult } from '../schemas/databaseSchema';
 export { parseAndValidateDatabaseJson, validateDatabase };
@@ -112,6 +116,39 @@ export function saveLastOrders(
   storage: Storage | undefined = getSafeStorage(),
 ): void {
   saveOrderMapByKey(LAST_ORDERS_STORAGE_KEY, lastOrders, storage);
+}
+
+export function loadOrderHistory(
+  storage: Storage | undefined = getSafeStorage(),
+): OrderRecord[] {
+  if (!storage) {
+    return [];
+  }
+  try {
+    const raw = storage.getItem(ORDER_HISTORY_STORAGE_KEY);
+    if (!raw) {
+      return [];
+    }
+    const parsed: unknown = JSON.parse(raw);
+    return parseOrderHistory(parsed).slice(0, MAX_ORDER_HISTORY);
+  } catch {
+    return [];
+  }
+}
+
+export function saveOrderHistory(
+  records: OrderRecord[],
+  storage: Storage | undefined = getSafeStorage(),
+): void {
+  if (!storage) return;
+  try {
+    storage.setItem(
+      ORDER_HISTORY_STORAGE_KEY,
+      JSON.stringify(records.slice(0, MAX_ORDER_HISTORY)),
+    );
+  } catch {
+    // 忽略儲存空間配額限制
+  }
 }
 
 export function loadActiveVendorId(

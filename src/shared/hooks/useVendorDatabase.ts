@@ -33,13 +33,25 @@ export function useVendorDatabase() {
     return database.vendors.some((v) => v.id === saved) ? saved : fallback;
   });
   const databaseRef = useRef<AppDatabase>(database);
+  const activeVendorIdRef = useRef<string>(activeVendorId);
+  const lastHydratedDbRef = useRef<AppDatabase | null>(null);
+  const lastHydratedVendorIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     databaseRef.current = database;
+    if (lastHydratedDbRef.current === database) {
+      lastHydratedDbRef.current = null;
+      return;
+    }
     saveDatabase(database);
   }, [database]);
 
   useEffect(() => {
+    activeVendorIdRef.current = activeVendorId;
+    if (lastHydratedVendorIdRef.current === activeVendorId) {
+      lastHydratedVendorIdRef.current = null;
+      return;
+    }
     saveActiveVendorId(activeVendorId);
   }, [activeVendorId]);
 
@@ -50,13 +62,22 @@ export function useVendorDatabase() {
       if (event.key === DATABASE_STORAGE_KEY) {
         const nextDb = loadDatabase();
         databaseRef.current = nextDb;
+        lastHydratedDbRef.current = nextDb;
         setDatabase(nextDb);
-        setActiveVendorId((prevId) =>
-          nextDb.vendors.some((v) => v.id === prevId) ? prevId : (nextDb.vendors[0]?.id ?? ''),
-        );
+        const currentId = activeVendorIdRef.current;
+        if (!nextDb.vendors.some((v) => v.id === currentId)) {
+          const fallbackId = nextDb.vendors[0]?.id ?? '';
+          if (fallbackId !== currentId) {
+            setActiveVendorId(fallbackId);
+          }
+        }
       } else if (event.key === ACTIVE_VENDOR_STORAGE_KEY && event.newValue) {
         const nextId = event.newValue;
-        if (databaseRef.current.vendors.some((v) => v.id === nextId)) {
+        if (
+          nextId !== activeVendorIdRef.current &&
+          databaseRef.current.vendors.some((v) => v.id === nextId)
+        ) {
+          lastHydratedVendorIdRef.current = nextId;
           setActiveVendorId(nextId);
         }
       }

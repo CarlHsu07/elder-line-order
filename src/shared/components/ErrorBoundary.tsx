@@ -5,6 +5,7 @@ import {
   CARTS_STORAGE_KEY,
   DATABASE_STORAGE_KEY,
   LAST_ORDERS_STORAGE_KEY,
+  ORDER_HISTORY_STORAGE_KEY,
 } from '../utils/storage';
 
 interface ErrorBoundaryProps {
@@ -35,6 +36,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       window.localStorage.removeItem(DATABASE_STORAGE_KEY);
       window.localStorage.removeItem(CARTS_STORAGE_KEY);
       window.localStorage.removeItem(LAST_ORDERS_STORAGE_KEY);
+      window.localStorage.removeItem(ORDER_HISTORY_STORAGE_KEY);
       window.localStorage.removeItem(ACTIVE_VENDOR_STORAGE_KEY);
     } catch {
       // 忽略儲存清除失敗

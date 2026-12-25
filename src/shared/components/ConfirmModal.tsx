@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
+import { useRef } from 'react';
 import { useModalA11y } from '../hooks/useModalA11y';
 
 interface ConfirmModalProps {
@@ -22,13 +23,16 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
-  useModalA11y(open, onCancel);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalA11y(open, onCancel, dialogRef);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-4 backdrop-blur-xs"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-4 backdrop-blur-xs outline-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"

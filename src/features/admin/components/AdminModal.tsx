@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ConfirmModal } from '../../../shared/components/ConfirmModal';
 import { useModalA11y } from '../../../shared/hooks/useModalA11y';
 import type { AppDatabase, MenuItem, UiScale, Vendor } from '../../../shared/types/order';
@@ -25,6 +25,7 @@ interface AdminModalProps {
 type ConfirmState =
   | { kind: 'deleteVendor'; vendorId: string; vendorName: string }
   | { kind: 'deleteItem'; vendorId: string; itemId: string; itemName: string }
+  | { kind: 'importDb'; nextDb: AppDatabase }
   | { kind: 'resetDefaults' }
   | null;
 
@@ -41,12 +42,14 @@ export function AdminModal({
   onResetDefaults,
   onNotify,
 }: AdminModalProps) {
-  useModalA11y(open, onClose);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalA11y(open, onClose, dialogRef);
 
   const [selectedVendorId, setSelectedVendorId] = useState<string>(
     initialVendorId ?? database.vendors[0]?.id ?? '',
   );
   const [vendorResetKey, setVendorResetKey] = useState(0);
+  const [itemResetKey, setItemResetKey] = useState(0);
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
 
   if (!open) return null;
@@ -95,6 +98,7 @@ export function AdminModal({
       onUpdateDatabase({ ...database, vendors: nextVendors });
       setSelectedVendorId(nextVendors[0]?.id ?? '');
       setVendorResetKey((k) => k + 1);
+      setItemResetKey((k) => k + 1);
       onNotify(`已刪除廠商「${confirmState.vendorName}」`, 'success');
     } else if (confirmState.kind === 'deleteItem') {
       const nextVendors = database.vendors.map((v) =>
@@ -103,19 +107,66 @@ export function AdminModal({
           : v,
       );
       onUpdateDatabase({ ...database, vendors: nextVendors });
+      setItemResetKey((k) => k + 1);
       onNotify(`已刪除品項「${confirmState.itemName}」`, 'success');
+    } else if (confirmState.kind === 'importDb') {
+      onUpdateDatabase(confirmState.nextDb);
+      setSelectedVendorId(confirmState.nextDb.vendors[0]?.id ?? '');
+      setVendorResetKey((k) => k + 1);
+      setItemResetKey((k) => k + 1);
+      onNotify('✅ 已成功匯入設定檔並更新菜單', 'success');
     } else if (confirmState.kind === 'resetDefaults') {
       onResetDefaults();
       setSelectedVendorId('');
       setVendorResetKey((k) => k + 1);
+      setItemResetKey((k) => k + 1);
     }
 
     setConfirmState(null);
   };
 
+  const confirmCopy = (() => {
+    if (!confirmState) {
+      return { title: '', message: '', confirmText: '確定執行' };
+    }
+    if (confirmState.kind === 'deleteVendor') {
+      return {
+        title: '確定要刪除廠商？',
+        message: `確定要刪除「${confirmState.vendorName}」與底下的所有品項嗎？`,
+        confirmText: '確定執行',
+      };
+    }
+    if (confirmState.kind === 'deleteItem') {
+      return {
+        title: '確定要刪除品項？',
+        message: `確定要刪除「${confirmState.itemName}」嗎？`,
+        confirmText: '確定執行',
+      };
+    }
+    if (confirmState.kind === 'importDb') {
+      const vendorCount = confirmState.nextDb.vendors.length;
+      const itemCount = confirmState.nextDb.vendors.reduce(
+        (sum, vendor) => sum + vendor.items.length,
+        0,
+      );
+      return {
+        title: '確定要匯入設定檔？',
+        message: `即將匯入 ${vendorCount} 家廠商、共 ${itemCount} 個品項。這會覆蓋目前的廠商與菜單（已移除品項會自動從購物車清除），確定要匯入嗎？`,
+        confirmText: '確定匯入',
+      };
+    }
+    return {
+      title: '確定要還原預設菜單？',
+      message: '這將會覆蓋目前所有自訂廠商與品項，並清空購物車。建議先匯出備份再執行。',
+      confirmText: '確定執行',
+    };
+  })();
+
   return (
     <div
-      className="fixed inset-0 z-40 flex flex-col bg-slate-100"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-40 flex flex-col bg-slate-100 outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="家屬專用維護菜單後台"
@@ -160,7 +211,7 @@ export function AdminModal({
 
           {activeEditVendor && (
             <ItemManager
-              key={activeEditVendor.id}
+              key={`${activeEditVendor.id}-${itemResetKey}`}
               vendor={activeEditVendor}
               onUpdateVendorItems={handleUpdateVendorItems}
               onRequestDeleteItem={(vendor, item) =>
@@ -184,11 +235,7 @@ export function AdminModal({
 
           <BackupSection
             database={database}
-            onImportSuccess={(nextDb) => {
-              onUpdateDatabase(nextDb);
-              setSelectedVendorId(nextDb.vendors[0]?.id ?? '');
-              setVendorResetKey((k) => k + 1);
-            }}
+            onRequestImport={(nextDb) => setConfirmState({ kind: 'importDb', nextDb })}
             onRequestReset={() => setConfirmState({ kind: 'resetDefaults' })}
             onNotify={onNotify}
           />
@@ -198,21 +245,9 @@ export function AdminModal({
       <ConfirmModal
         open={confirmState !== null}
         danger
-        title={
-          confirmState?.kind === 'deleteVendor'
-            ? '確定要刪除廠商？'
-            : confirmState?.kind === 'deleteItem'
-              ? '確定要刪除品項？'
-              : '確定要還原預設菜單？'
-        }
-        message={
-          confirmState?.kind === 'deleteVendor'
-            ? `確定要刪除「${confirmState.vendorName}」與底下的所有品項嗎？`
-            : confirmState?.kind === 'deleteItem'
-              ? `確定要刪除「${confirmState.itemName}」嗎？`
-              : '這將會覆蓋目前所有自訂廠商與品項，並清空購物車。建議先匯出備份再執行。'
-        }
-        confirmText="確定執行"
+        title={confirmCopy.title}
+        message={confirmCopy.message}
+        confirmText={confirmCopy.confirmText}
         cancelText="取消"
         onConfirm={handleConfirmAction}
         onCancel={() => setConfirmState(null)}

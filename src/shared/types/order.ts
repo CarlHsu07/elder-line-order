@@ -30,6 +30,20 @@ export interface OrderItem {
 
 export type UiScale = 'sm' | 'md' | 'lg';
 
+export type OrderChannel = 'line' | 'copy';
+
+export interface OrderRecord {
+  id: string;
+  vendorId: string;
+  vendorName: string;
+  vendorIcon?: string;
+  sentAt: string;        // ISO 時間戳記
+  dateKey: string;       // 本地日期鍵 YYYY-MM-DD
+  message: string;       // 實際送出的完整訊息文字
+  items: OrderItem[];    // 當時訂購的品項快照
+  channel: OrderChannel; // 送出方式：LINE 或複製文字
+}
+
 // 儲存於 localStorage 與匯出 JSON 的根結構
 export interface AppDatabase {
   version: number;       // 用於未來資料結構升級相容，初始為 1

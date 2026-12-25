@@ -80,7 +80,7 @@ export function OrderCart({
             const quickTags = menuInfo?.quickTags ?? [];
             const step = item.step > 0 ? item.step : 1;
             const stepLabel = formatStepText(step);
-            const showPlusOne = Math.abs(step - 1) > 0.001;
+            const showPlusOne = step < 1 - 0.001;
             const atMinimum = item.quantity <= step + 0.001;
 
             return (
